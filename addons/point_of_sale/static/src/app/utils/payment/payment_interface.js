@@ -7,10 +7,9 @@
  * To connect the interface to the right payment methods register it:
  *
  * import { registry } models from "@web/core/registry";
- * registry.category("electronic_payment_interfaces").add("my_payment", MyPayment);
+ * registry.category("pos_payment_providers").add("my_payment", MyPayment);
  *
- * my_payment is the technical name of the added selection in
- * use_payment_terminal.
+ * my_payment is the technical name of the added selection in payment_provider
  *
  * If necessary new fields can be loaded on any model:
  * by overriding the loader_params of the models in the back end
@@ -24,8 +23,11 @@ export class PaymentInterface {
     setup(pos, payment_method_id) {
         this.env = pos.env;
         this.pos = pos;
+        this.notification = pos.notification;
+        this.orm = pos.data.orm;
+        this.dialog = pos.dialog;
         this.payment_method_id = payment_method_id;
-        this.supports_reversals = false;
+        this.supports_refunds = true;
     }
 
     /**
@@ -69,18 +71,6 @@ export class PaymentInterface {
      * @returns {Promise}
      */
     sendPaymentCancel(order, uuid) {}
-
-    /**
-     * This is an optional method. When implementing this make sure to
-     * call enable_reversals() in the constructor of your
-     * interface. This should reverse a previous payment with status
-     * 'done'. The paymentline will be removed based on returned
-     * Promise.
-     *
-     * @param {string} uuid - The id of the paymentline
-     * @returns {Promise} returns true if the reversal was successful.
-     */
-    sendPaymentReversal(uuid) {}
 
     /**
      * Called when the payment screen in the POS is closed (by
