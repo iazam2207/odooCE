@@ -51,6 +51,7 @@ export class ResUsers extends webModels.ResUsers {
                             mailDataHelpers.Store.one("main_user_id", ["notification_type"]),
                             "name",
                             "notification_type",
+                            mailDataHelpers.Store.one("main_user_id", ["signature"]),
                             "user",
                         ],
                     })
@@ -204,5 +205,13 @@ export class ResUsers extends webModels.ResUsers {
                 this.env["res.partner"]._get_store_avatar_card_fields()
             ),
         ];
+    }
+
+    _to_store(store) {
+        for (const user of this) {
+            store._add_record_fields(this.browse(user.id), {
+                signature: ["markup", user.signature],
+            });
+        }
     }
 }
