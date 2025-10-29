@@ -8,6 +8,8 @@
     'depends': ['sale', 'mass_mailing'],
     'data': [
         'views/mailing_mailing_views.xml',
+        'views/snippets_themes.xml',
+        'views/templates/snippets/s_dynamic_snippet_products.xml',
     ],
     'demo': [
         'demo/mailing_mailing.xml',
