@@ -1,0 +1,20 @@
+<templates>
+    <!-- Extend this template to add support for additional record-based dynamic snippets. -->
+    <t t-name="mass_mailing.dynamicRecordOption">
+        <BuilderRow label="getModelDisplayName()">
+            <BuilderMany2One
+                id="'select_record_opt'"
+                fields="[]"
+                action="'selectRecordAction'"
+                model="getElementDataModel()"
+                domain="[]"
+                preview="false"
+                allowUnselect="false"
+                actionParam="{
+                    model: getElementDataModel(),
+                    fragmentTemplate: getElementFragmentTemplate(),
+                    }"
+                />
+        </BuilderRow>
+    </t>
+</templates>
