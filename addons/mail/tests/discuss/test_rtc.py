@@ -138,6 +138,8 @@ class TestChannelRTC(MailCommon, HttpCase):
                 ),
                 "Rtc": {
                     "iceServers": False,
+                    "canRecord": False,
+                    "canRecordVideo": False,
                     "localSession": last_rtc_session_id + 1,
                     "serverInfo": None,
                 },
