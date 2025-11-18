@@ -69,6 +69,27 @@ class PaymentProvider(models.Model):
             'support_tokenization': True,
         })
 
+    # === CONSTRAIN METHODS === #
+
+    @api.constrains('available_currency_ids')
+    def _check_currency_is_supported(self):
+        for provider in self.filtered(lambda p: p.code == 'mercado_pago'):
+            account_country = provider.mercado_pago_account_country_id
+            if not account_country:
+                continue
+            if len(provider.available_currency_ids) > 1:
+                raise ValidationError(
+                    _("Only one currency can be selected per Mercado Pago account.")
+                )
+            if (
+                provider.available_currency_ids
+                and provider.available_currency_ids.name
+                != const.CURRENCY_MAPPING.get(account_country.code)
+            ):
+                raise ValidationError(
+                    _("Only currency of account country can be selected.")
+                )
+
     def _inverse_mercado_pago_account_country_id(self):
         for provider in self.filtered(
             lambda p: p.code == 'mercado_pago' and p.mercado_pago_account_country_id
