@@ -6,12 +6,15 @@ export class MailComposerModel extends RelationalModel {
      * @override
      */
     async _onchange(config, params) {
-        return super._onchange({
-            ...config,
-            context: {
-                ...config.context,
-                mail_composer_previous_template_id: this.root?.data?.template_id?.id ?? false,
+        return super._onchange(
+            {
+                ...config,
+                context: {
+                    ...config.context,
+                    mail_composer_previous_template_id: this.root?.data?.template_id?.id ?? false,
+                },
             },
-        }, params);
+            params
+        );
     }
 }

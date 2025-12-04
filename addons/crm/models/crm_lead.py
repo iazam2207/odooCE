@@ -85,6 +85,7 @@ class CrmLead(models.Model):
     _order = "priority desc, id desc"
     _inherit = [
                 'mail.thread.blacklist',
+                'mail.thread.subject.custom',
                 'mail.thread.phone',
                 'mail.activity.mixin',
                 'utm.mixin',
@@ -93,6 +94,7 @@ class CrmLead(models.Model):
                ]
     _primary_email = 'email_from'
     _check_company_auto = True
+    _mail_subject_field = 'mail_subject'
     _track_duration_field = 'stage_id'
 
     # Description
