@@ -9,6 +9,7 @@
             'default_composition_mode': 'mass_mail',
             'default_model': 'mail.group.member',
             'default_res_ids': active_ids
+            'should_update_subject': True,
         }</field>
         <field name="binding_model_id" ref="model_mail_group_member"/>
         <field name="binding_view_types">list</field>

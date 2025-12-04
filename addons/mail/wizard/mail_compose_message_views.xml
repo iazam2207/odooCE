@@ -131,6 +131,7 @@
             <field name="binding_model_id" ref="mail.model_mail_compose_message"/>
             <field name="view_mode">form</field>
             <field name="target">new</field>
+            <field name="context">{'should_update_subject': True}</field>
         </record>
     </data>
 </odoo>

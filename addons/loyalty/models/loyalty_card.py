@@ -128,6 +128,7 @@ class LoyaltyCard(models.Model):
             default_composition_mode='comment',
             default_email_layout_xmlid='mail.mail_notification_light',
             force_email=True,
+            should_update_subject=True,
         )
         return {
             'name': _("Compose Email"),

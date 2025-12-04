@@ -301,6 +301,7 @@ class MailTemplate(models.Model):
                 'default_composition_mode': 'mass_mail',
                 'default_model': template.model,
                 'default_template_id' : template.id,
+                'should_update_subject': True,
             }
             button_name = _('Send Mail (%s)', template.name)
             action = ActWindow.create({

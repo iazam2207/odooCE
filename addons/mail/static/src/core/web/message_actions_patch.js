@@ -20,6 +20,7 @@ export function messageActionOpenFullComposer(title, context, component) {
             default_res_ids: [thread.id],
             default_subject: message.subject || message.default_subject,
             default_subtype_xmlid: "mail.mt_comment",
+            should_update_subject: true,
         },
     };
     component.env.services.action.doAction(action, {

@@ -217,6 +217,8 @@ class ThreadController(http.Controller):
         message = thread.sudo().message_post(
             **self._prepare_message_data(post_data, thread=thread, from_create=True, **kwargs),
         )
+        if isinstance(thread, self.env.registry['mail.thread.subject.custom']):
+            thread.try_update_custom_subject(post_data.get('subject'))
         store.add(message, "_store_message_fields")
         return {"store_data": store.get_result(), "message_id": message.id}
 

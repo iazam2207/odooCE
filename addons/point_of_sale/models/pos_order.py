@@ -1410,6 +1410,7 @@ class PosOrder(models.Model):
                 'default_composition_mode': 'mass_mail',
                 'default_res_ids': self.ids,
                 'default_template_id': template.id,
+                'should_update_subject': True
             },
             'target': 'new'
         }

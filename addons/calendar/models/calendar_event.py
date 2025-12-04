@@ -1153,6 +1153,7 @@ class CalendarEvent(models.Model):
             default_template_id=template_id,
             default_partner_ids=self.partner_ids.ids,
             mail_tz=self.env.user.tz,
+            should_update_subject=True,
         )
         return {
             'type': 'ir.actions.act_window',
