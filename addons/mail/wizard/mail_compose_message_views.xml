@@ -99,10 +99,10 @@
                                 invisible="(composition_mode != 'comment' or composition_batch or not scheduled_date) or partner_ids_all_have_email"/>
                         <button class="btn-secondary" special="cancel" data-hotkey="x"/>
                         <field name="attachment_ids" widget="mail_composer_attachment_selector" invisible="not can_edit_body"/>
+                        <field name="scheduled_date" widget="text_scheduled_date" invisible="composition_batch or composition_mode != 'comment'"/>
                         <field name="template_id" widget="mail_composer_template_selector"/>
                         <!--used to send the previous value of template_id in onchange-->
                         <field name="previous_template_id" invisible="1" force_save="1"/>
-                        <field name="scheduled_date" widget="text_scheduled_date" invisible="composition_batch or composition_mode != 'comment'"/>
                     </footer>
                 </form>
             </field>
