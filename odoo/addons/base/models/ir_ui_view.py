@@ -143,6 +143,7 @@ class IrUiView(models.Model):
     _allow_sudo_commands = False
     _clear_cache_name = 'templates'
 
+    # The field I would like to translate
     name = fields.Char(string='View Name', required=True)
     model = fields.Char(index=True)
     key = fields.Char(index='btree_not_null')
