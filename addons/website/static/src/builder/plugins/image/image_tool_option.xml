@@ -1,8 +1,16 @@
 <templates>
     <t t-inherit="html_builder.ImageToolOption" t-inherit-mode="extension">
         <!-- Hide the image "Size" option when card cover width control is available -->
+<<<<<<< 06e43433237b5a437bf0d4c4bb261688e2ee3ff8
         <xpath expr="//MediaSizeOption" position="attributes">
             <attribute name="t-if">!this.env.getEditingElement().closest('.o_card_img_wrapper')</attribute>
+||||||| f2e121db77af0e67a46084408be111c5d27322b1
+        <xpath expr="//BuilderRow[@label.translate='Size']" position="attributes">
+            <attribute name="t-if">!this.env.getEditingElement().closest('.o_card_img_wrapper')</attribute>
+=======
+        <xpath expr="//BuilderRow[@label.translate='Size']" position="attributes">
+            <attribute name="t-if" add="!this.env.getEditingElement().closest('.o_card_img_wrapper')" separator=" and "/>
+>>>>>>> 563789a89c796b5c328a67c8990e7be4cdf31b3f
         </xpath>
     </t>
 </templates>

@@ -15,14 +15,21 @@ export class ImageToolOption extends BaseOptionComponent {
         MediaSizeOption,
     };
     static selector = "img";
-    static exclude = "[data-oe-type='image'] > img";
+    static exclude = "[data-oe-type='image'] > img:not([data-attachment-id])";
     static name = "imageToolOption";
     setup() {
         super.setup();
         this.state = useDomState((editingElement) => ({
             isImageAnimated: editingElement.classList.contains("o_animate"),
+<<<<<<< 06e43433237b5a437bf0d4c4bb261688e2ee3ff8
             isGridMode: editingElement.closest(".o_grid_mode, .o_grid"),
             isSocialMediaImg: editingElement.classList.contains("social_media_img"),
+||||||| f2e121db77af0e67a46084408be111c5d27322b1
+            isDynamicSVG: editingElement.matches(dynamicSVGSelector),
+=======
+            isDynamicSVG: editingElement.matches(dynamicSVGSelector),
+            isImageBinaryField: editingElement.parentElement.matches("[data-oe-type=image]"),
+>>>>>>> 563789a89c796b5c328a67c8990e7be4cdf31b3f
         }));
     }
 }
