@@ -213,8 +213,19 @@ class AccountAccruedOrdersWizard(models.TransientModel):
                             unit_price=formatLang(self.env, order_line.price_unit, currency_obj=order.currency_id),
                         )
                         if expense_account and stock_variation_account:
-                            label += " (*)"
-                            amounts_by_perpetual_account[expense_account, stock_variation_account] += amount
+                            # Get value back from stock moves linked to SO line.
+                            done_moves = order_line.move_ids.filtered(lambda mv: mv.state == 'done')
+                            perpetual_amount_currency = sum(done_moves.mapped('value'))
+                            received_perpetual_amount = order.currency_id._convert(perpetual_amount_currency, self.company_id.currency_id, self.company_id)
+                            # Get invoiced value.
+                            posted_invoice_lines = order_line.invoice_lines.filtered(lambda ivl: ivl.move_id.state == 'posted')
+                            invoiced_perpetual_amount = sum(posted_invoice_lines.mapped('amount_currency'))
+                            if invoiced_perpetual_amount:
+                                invoiced_perpetual_amount += order_line.price_subtotal
+                            perpetual_amount = received_perpetual_amount + invoiced_perpetual_amount
+                            if not float_is_zero(perpetual_amount, precision_rounding=order_line.currency_id.rounding):
+                                label += " (*)"
+                                amounts_by_perpetual_account[expense_account, stock_variation_account] += perpetual_amount
                     distribution = order_line.analytic_distribution if order_line.analytic_distribution else {}
                     values = _get_aml_vals(order, amount, amount_currency, account.id, label=label, analytic_distribution=distribution)
                     move_lines.append(Command.create(values))
