@@ -98,6 +98,99 @@ class TestGlobalLeaves(TestHrHolidaysCommon):
                 'calendar_id': self.calendar_1.id,
             })
 
+<<<<<<< eb2ca3bda616d62f0f92be9cc919abb0d453c7d9
+||||||| 089bf591838b3efe27aeada56602e48a325bf665
+    @freeze_time('2023-05-12')
+    def test_global_leave_timezone(self):
+        """
+            It is necessary to use the timezone of the calendar
+            for the global leaves (without resource).
+        """
+        calendar_asia = self.env['resource.calendar'].create({
+            'name': 'Asia calendar',
+            'tz': 'Asia/Kolkata', # UTC +05:30
+            'hours_per_day': 8.0,
+            'attendance_ids': []
+        })
+        self.env.user.tz = 'Europe/Brussels'
+        global_leave = self.env['resource.calendar.leaves'].with_user(self.env.user).create({
+            'name': 'Public holiday',
+            'date_from': "2023-05-15 06:00:00", # utc from 8:00:00 for Europe/Brussels (UTC +02:00)
+            'date_to': "2023-05-15 15:00:00", # utc from 17:00:00 for Europe/Brussels (UTC +02:00)
+            'calendar_id': calendar_asia.id,
+        })
+        # Expectation:
+        # 6:00:00 in UTC (data from the browser) --> 8:00:00 for Europe/Brussel (UTC +02:00)
+        # 8:00:00 for Asia/Kolkata (UTC +05:30) --> 2:30:00 in UTC
+        self.assertEqual(global_leave.date_from, datetime(2023, 5, 15, 2, 30))
+        self.assertEqual(global_leave.date_to, datetime(2023, 5, 15, 11, 30))
+        # Note:
+        # The user in Europe/Brussels timezone see 4:30 and not 2:30 because he is in UTC +02:00.
+        # The user in Asia/Kolkata timezone (determined via the browser) see 8:00 because he is in UTC +05:30
+
+=======
+    @freeze_time('2023-05-12')
+    def test_global_leave_timezone(self):
+        """
+            It is necessary to use the timezone of the calendar
+            for the global leaves (without resource).
+        """
+        calendar_asia = self.env['resource.calendar'].create({
+            'name': 'Asia calendar',
+            'tz': 'Asia/Kolkata', # UTC +05:30
+            'hours_per_day': 8.0,
+            'attendance_ids': []
+        })
+        self.env.user.tz = 'Europe/Brussels'
+        global_leave = self.env['resource.calendar.leaves'].with_user(self.env.user).create({
+            'name': 'Public holiday',
+            'date_from': "2023-05-15 06:00:00", # utc from 8:00:00 for Europe/Brussels (UTC +02:00)
+            'date_to': "2023-05-15 15:00:00", # utc from 17:00:00 for Europe/Brussels (UTC +02:00)
+            'calendar_id': calendar_asia.id,
+        })
+        # Expectation:
+        # 6:00:00 in UTC (data from the browser) --> 8:00:00 for Europe/Brussel (UTC +02:00)
+        # 8:00:00 for Asia/Kolkata (UTC +05:30) --> 2:30:00 in UTC
+        self.assertEqual(global_leave.date_from, datetime(2023, 5, 15, 2, 30))
+        self.assertEqual(global_leave.date_to, datetime(2023, 5, 15, 11, 30))
+        # Note:
+        # The user in Europe/Brussels timezone see 4:30 and not 2:30 because he is in UTC +02:00.
+        # The user in Asia/Kolkata timezone (determined via the browser) see 8:00 because he is in UTC +05:30
+
+    def test_global_leave_working_schedule_without_company(self):
+        """
+        Check public holidays for a company apply to employees of this company
+        when using a working schedule without a company.
+        """
+        calendar_no_company = self.env['resource.calendar'].create({
+            'name': 'Schedule without company',
+            'company_id': False,
+        })
+        self.employee_emp.resource_calendar_id = calendar_no_company
+
+        self.env['resource.calendar.leaves'].create({
+            'name': 'Public Holiday',
+            'date_from': datetime(2024, 1, 3, 0, 0),
+            'date_to': datetime(2024, 1, 3, 23, 59),
+            'calendar_id': calendar_no_company.id,
+            'company_id': self.employee_emp.company_id.id,
+        })
+        leave_type = self.env['hr.leave.type'].create({
+            'name': 'Paid Time Off',
+            'time_type': 'leave',
+            'requires_allocation': False,
+        })
+        leave = self.env['hr.leave'].create({
+            'name': 'Time Off',
+            'employee_id': self.employee_emp.id,
+            'holiday_status_id': leave_type.id,
+            'request_date_from': date(2024, 1, 2),
+            'request_date_to': date(2024, 1, 4),
+        })
+
+        self.assertEqual(leave.number_of_days, 2, "Public holiday duration should not be included")
+
+>>>>>>> fc5c38d2a80fee0117ec4f22641ec5cc0a455bb9
     def test_global_leave_number_of_days_with_new(self):
         """
             Check that leaves stored in memory (and not in the database)
