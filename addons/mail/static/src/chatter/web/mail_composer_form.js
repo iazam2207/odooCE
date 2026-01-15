@@ -6,6 +6,8 @@ import { useService } from "@web/core/utils/hooks";
 import { useX2ManyCrud } from "@web/views/fields/relational_utils";
 import { MailAttachmentDropzone } from "@mail/core/common/mail_attachment_dropzone";
 
+import { MailComposerModel } from "./mail_composer_model";
+
 export class MailComposerFormController extends formView.Controller {
     static props = {
         ...formView.Controller.props,
@@ -153,5 +155,6 @@ export class MailComposerFormRenderer extends formView.Renderer {
 registry.category("views").add("mail_composer_form", {
     ...formView,
     Controller: MailComposerFormController,
+    Model: MailComposerModel,
     Renderer: MailComposerFormRenderer,
 });
