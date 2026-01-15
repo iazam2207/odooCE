@@ -90,6 +90,9 @@ class MailComposeMessage(models.TransientModel):
         'mail.template', 'Use template',
         domain="[('model', '=', model), '|', ('user_id','=', False), ('user_id', '=', uid)]"
     )
+    # this is used to store the "previous template" in the front-end for the purpose
+    # of making it accessible in _compute_partner_ids...
+    previous_template_id = fields.Many2one('mail.template', store=False)
     attachment_ids = fields.Many2many(
         'ir.attachment', 'mail_compose_message_ir_attachments_rel',
         'wizard_id', 'attachment_id', string='Attachments',
@@ -510,9 +513,20 @@ class MailComposeMessage(models.TransientModel):
 
         When not having a template, recipients may come from the parent in
         comment mode, to be sure to notify the same people. """
+        def _template_defines_recipients(template):
+            return bool(template and (template.email_cc or template.email_to or template.partner_to))
         for composer in self:
-            if (composer.template_id and composer.composition_mode == 'comment'
-                and not composer.composition_batch):
+            template = composer.template_id
+            # Use template in comment mode only if there are no partners yet or if the template specifies different ones
+            # as suggested recipients should normally not change and we don't want to re-add them every time
+            if (template and composer.composition_mode == 'comment'
+                and not composer.composition_batch
+                and (
+                    _template_defines_recipients(template)
+                    or _template_defines_recipients(composer.previous_template_id)
+                    or not composer.partner_ids
+                )
+            ):
                 res_ids = composer._evaluate_res_ids() or [0]
                 rendered_values = composer._generate_template_for_composer(
                     res_ids,
@@ -676,6 +690,16 @@ class MailComposeMessage(models.TransientModel):
         if field.compute_sudo:
             return super(MailComposeMessage, self.with_context(prefetch_fields=False))._compute_field_value(field)
         return super()._compute_field_value(field)
+
+    @api.onchange('template_id')
+    def _onchange_template_id(self):
+        """Update the previous_template_id in onchange so that it is only updated after computes.
+
+        This is an abuse of the framework to know what the "previous value in the UI" was.
+        Since the framework does not normally provide that information.
+        """
+        for composer in self:
+            composer.previous_template_id = composer.template_id
 
     # ------------------------------------------------------------
     # CRUD / ORM
