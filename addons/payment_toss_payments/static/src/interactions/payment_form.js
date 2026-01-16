@@ -28,31 +28,42 @@ patch(PaymentForm.prototype, {
             return;
         }
 
+        // Overwrite the flow of the selected payment method.
         this._setPaymentFlow('direct');
 
         await this.waitFor(loadJS('https://js.tosspayments.com/v2/standard'));
     },
 
-    // #=== PAYMENT FLOW ===#
+    // === PAYMENT FLOW ===
 
+    /**
+     * Process Toss Payments' implementation of the direct payment flow.
+     *
+     * @override method from payment.payment_form
+     * @private
+     * @param {string} providerCode - The code of the selected payment option's provider.
+     * @param {number} paymentOptionId - The id of the selected payment option.
+     * @param {string} paymentMethodCode - The code of the selected payment method, if any.
+     * @param {object} processingValues - The processing values of the transaction.
+     * @return {void}
+     */
     async _processDirectFlow(providerCode, paymentOptionId, paymentMethodCode, processingValues) {
         if (providerCode !== 'toss_payments') {
             await super._processDirectFlow(...arguments);
             return;
         }
 
+        // Extract and deserialize the inline form values.
         const radio = document.querySelector('input[name="o_payment_radio"]:checked');
         const inlineFormValues = JSON.parse(radio.dataset['tossPaymentsInlineFormValues']);
         const clientKey = inlineFormValues.client_key;
         const paymentMethod = inlineFormValues.toss_payments_pm_code;
 
-        const tossPayments = TossPayments(clientKey);
-        const payment = tossPayments.payment({ customerKey: TossPayments.ANONYMOUS });
-
+        // Open the payment window in modal.
         const paymentDetails = {
             method: paymentMethod,
             amount: {
-                currency: "KRW",
+                currency: 'KRW',
                 value: processingValues.amount,
             },
             orderId: processingValues.reference,
@@ -61,35 +72,38 @@ patch(PaymentForm.prototype, {
             failUrl: processingValues.fail_url,
             customerName: processingValues.partner_name,
             customerEmail: processingValues.partner_email,
-        }
-        // Toss Payments SDK does not accept invalid phone number and will throw error.
+        };
+        // Toss Payments SDK does not accept invalid phone numbers and will throw error.
         // Note: customer name, email, and phone number are optional values that fills the optional
         // data in the payment window. It is safer to pass nothing if in doubt.
-        const partnerPhoneSanitized = this.sanitizedKoreanPhoneNumber(processingValues.partner_phone)
+        const partnerPhoneSanitized = this.sanitizeKoreanPhoneNumber(
+            processingValues.partner_phone
+        );
         if (partnerPhoneSanitized) {
             paymentDetails.customerMobilePhone = partnerPhoneSanitized;
         }
-
-        payment.requestPayment(paymentDetails)
-            .catch(error => {
-                this._enableButton();
-                if (error.code == "USER_CANCEL") {
-                    this._displayErrorDialog(_t("Payment cancelled"), error.message);
-                }
-                else {
-                    this._displayErrorDialog(_t("Payment request error"), error.message);
-                }
-            })
+        const tossPayments = TossPayments(clientKey);
+        const payment = tossPayments.payment({ customerKey: TossPayments.ANONYMOUS });
+        payment.requestPayment(paymentDetails).catch(error => {
+            this._enableButton();
+            if (error.code === 'USER_CANCEL') {
+                this._displayErrorDialog(_t("The payment was cancelled"), error.message);
+            }
+            else {
+                this._displayErrorDialog(_t("Payment processing failed"), error.message);
+            }
+        });
     },
 
-    // #=== HELPERS ===#
+    // === HELPERS ===
 
     /**
-     * Returns sanitized phone number that matches the Toss Payments SDK requirements.
-     * @param {string} phoneNumber
-     * @returns {string} Sanitized phone number, or empty string if the phoneNumber is invalid
+     * Sanitizes the phone number to matches the Toss Payments SDK requirements.
+     * @param {string} phoneNumber - The phone number to sanitize.
+     * @return {string} The sanitized phone number, or an empty string if the phone number is
+     *                  invalid.
      */
-    sanitizedKoreanPhoneNumber(phoneNumber) {
+    sanitizeKoreanPhoneNumber(phoneNumber) {
         if (!phoneNumber) return "";
 
         let sanitized = phoneNumber.replace(/[-\s]/g, '');
@@ -105,6 +119,6 @@ patch(PaymentForm.prototype, {
         if (phoneRegex.test(sanitized)) {
             return sanitized;
         }
-        return ""
+        return '';
     },
-})
+});

@@ -9,7 +9,6 @@ from odoo.tools.urls import urljoin
 
 from odoo.addons.payment.logging import get_payment_logger
 from odoo.addons.payment_toss_payments import const
-from odoo.addons.payment_toss_payments.controllers.main import TossPaymentsController
 
 _logger = get_payment_logger(__name__, const.SENSITIVE_KEYS)
 
@@ -21,24 +20,19 @@ class PaymentProvider(models.Model):
         selection_add=[('toss_payments', "Toss Payments")],
         ondelete={'toss_payments': 'set default'},
     )
-
     toss_payments_client_key = fields.Char(
-        string="Toss Payments Client Key",
-        groups='base.group_system',
-        required_if_provider='toss_payments',
-        copy=False,
+        string="Toss Payments Client Key", required_if_provider='toss_payments', copy=False
     )
     toss_payments_secret_key = fields.Char(
         string="Toss Payments Secret Key",
-        groups='base.group_system',
         required_if_provider='toss_payments',
         copy=False,
+        groups='base.group_system',
     )
     toss_payments_webhook_url = fields.Char(
         string="Toss Payments Webhook URL",
-        groups='base.group_system',
+        compute='_compute_toss_payments_webhook_url',
         readonly=True,
-        compute='_get_toss_payments_webhook_url',
     )
 
     # === COMPUTE METHODS === #
@@ -52,10 +46,31 @@ class PaymentProvider(models.Model):
             )
         return supported_currencies
 
-    def _get_toss_payments_webhook_url(self):
-        self.toss_payments_webhook_url = urljoin(
-            self.get_base_url(), TossPaymentsController._webhook_url
-        )
+    def _compute_toss_payments_webhook_url(self):
+        self.toss_payments_webhook_url = urljoin(self.get_base_url(), const.WEBHOOK_ROUTE)
+
+    # ==== CONSTRAINT METHODS === #
+
+    @api.constrains('available_currency_ids')
+    def _check_available_currency_ids_only_contains_supported_currencies(self):
+        for provider in self.filtered(lambda p: p.code == 'toss_payments'):
+            for currency in provider.available_currency_ids:
+                if currency.name not in const.SUPPORTED_CURRENCIES:
+                    raise ValidationError(
+                        self.env._(
+                            "The currency %(currency_name)s is not supported.",
+                            currency_name=currency.name,
+                        )
+                    )
+
+    # === CRUD METHODS === #
+
+    def _get_default_payment_method_codes(self):
+        """Override of `payment` to return the default payment method codes."""
+        self.ensure_one()
+        if self.code != 'toss_payments':
+            return super()._get_default_payment_method_codes()
+        return const.DEFAULT_PAYMENT_METHOD_CODES
 
     # === BUSINESS METHODS === #
 
@@ -76,35 +91,6 @@ class PaymentProvider(models.Model):
         }
         return json.dumps(inline_form_values)
 
-    # ==== CONSTRAINT METHODS === #
-
-    @api.constrains('available_currency_ids')
-    def _limit_available_currency_ids(self):
-        for provider in self.filtered(lambda p: p.code == 'toss_payments'):
-            unsupported_currency_codes = [
-                currency.name
-                for currency in provider.available_currency_ids
-                if currency.name not in const.SUPPORTED_CURRENCIES
-            ]
-            if provider.available_currency_ids.filtered(
-                lambda c: c.name not in const.SUPPORTED_CURRENCIES
-            ):
-                raise ValidationError(
-                    self.env._(
-                        "Toss Payments does not support the following currencies: %(currencies)s.",
-                        currencies=", ".join(unsupported_currency_codes),
-                    )
-                )
-
-    # === CRUD METHODS === #
-    # Note: methods below are used by the CRUD methods of the parent payment.provider model
-
-    def _get_default_payment_method_codes(self):
-        """Override of `payment` to return the default payment method codes."""
-        if self.code != 'toss_payments':
-            return super()._get_default_payment_method_codes()
-        return const.DEFAULT_PAYMENT_METHOD_CODES
-
     # === REQUEST HELPERS === #
 
     def _build_request_url(self, endpoint, **kwargs):
@@ -119,12 +105,12 @@ class PaymentProvider(models.Model):
         if self.code != 'toss_payments':
             return self._build_request_headers(method, *args, **kwargs)
 
-        encoded_key = base64.b64encode(f"{self.toss_payments_secret_key}:".encode()).decode()
-        return {'Authorization': f"Basic {encoded_key}", 'Content-Type': "application/json"}
+        encoded_key = base64.b64encode(f'{self.toss_payments_secret_key}:'.encode()).decode()
+        return {'Authorization': f'Basic {encoded_key}'}
 
     def _parse_response_error(self, response):
-        """Override of `payment` to parse error returned by the payment provider."""
+        """Override of `payment` to parse the error message."""
         if self.code != 'toss_payments':
             return super()._parse_response_error(response)
 
-        return f"{response.json().get('message')} ({response.json().get('code')})"
+        return f'{response.json()["message"]} ({response.json()["code"]})'

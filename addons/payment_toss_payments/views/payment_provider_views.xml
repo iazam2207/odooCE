@@ -10,19 +10,19 @@
             <group name="provider_credentials" position="inside">
                 <group invisible="code != 'toss_payments'">
                     <field
-                        name="toss_payments_client_key"
                         string="Client Key"
+                        name="toss_payments_client_key"
                         required="code == 'toss_payments' and state != 'disabled'"
                     />
                     <field
-                        name="toss_payments_secret_key"
                         string="Secret Key"
+                        name="toss_payments_secret_key"
                         required="code == 'toss_payments' and state != 'disabled'"
                         password="True"
                     />
                     <field
-                        name="toss_payments_webhook_url"
                         string="Webhook URL"
+                        name="toss_payments_webhook_url"
                         widget="CopyClipboardChar"
                     />
                 </group>
