@@ -150,6 +150,7 @@ class CalendarEvent(models.Model):
          ('private', 'Private'),
          ('confidential', 'Only internal users')], 'Privacy',
         help="People to whom this event will be visible.")
+    privacy_placeholder = fields.Char(compute='_compute_privacy_placeholder')
     effective_privacy = fields.Selection(
         [('public', 'Public'), ('private', 'Private'), ('confidential', 'Only internal users')],
         'Effective Privacy', help="Whether the event is private, considering the user privacy",
@@ -214,6 +215,7 @@ class CalendarEvent(models.Model):
     alarm_ids = fields.Many2many(
         'calendar.alarm', 'calendar_alarm_calendar_event_rel',
         string='Reminders', ondelete="restrict",
+        default=lambda self: self.env.ref('calendar.alarm_notif_1', raise_if_not_found=False),
         help="Notifications sent to all attendees to remind of the meeting.")
     # RECURRENCE FIELD
     recurrency = fields.Boolean('Recurrent')
@@ -262,6 +264,7 @@ class CalendarEvent(models.Model):
     weekday = fields.Selection(WEEKDAY_SELECTION, compute='_compute_recurrence', readonly=False)
     byday = fields.Selection(BYDAY_SELECTION, string="By day", compute='_compute_recurrence', readonly=False)
     until = fields.Date(compute='_compute_recurrence', readonly=False)
+    until_placeholder = fields.Char(compute='_compute_until_placeholder')
     # UI Fields.
     display_description = fields.Boolean(compute='_compute_display_description')
     attendees_count = fields.Integer(compute='_compute_attendees_count')
@@ -340,6 +343,12 @@ class CalendarEvent(models.Model):
         for event in self:
             event.effective_privacy = event.privacy or event.sudo().user_id.calendar_default_privacy
 
+    @api.depends('effective_privacy')
+    def _compute_privacy_placeholder(self):
+        privacy_selection_dict = dict(self._fields['privacy']._description_selection(self.env))
+        for event in self:
+            event.privacy_placeholder = privacy_selection_dict.get(event.effective_privacy, 'User default')
+
     def _compute_is_highlighted(self):
         if self.env.context.get('active_model') == 'res.partner':
             partner_id = self.env.context.get('active_id')
@@ -407,6 +416,10 @@ class CalendarEvent(models.Model):
             event.stop = event.start and event.start + timedelta(minutes=round((event.duration or 1.0) * 60))
             if event.allday:
                 event.stop -= timedelta(seconds=1)
+
+    def _compute_until_placeholder(self):
+        for event in self:
+            event.until_placeholder = _('e.g. %s', fields.Date.today())
 
     @api.onchange('start_date', 'stop_date')
     def _onchange_date(self):
