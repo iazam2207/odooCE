@@ -35,7 +35,7 @@ patch(Composer.prototype, {
      * @param {boolean} [is_typing=true]
      */
     notifyIsTyping(is_typing = true) {
-        if (this.thread?.channel && this.thread.id > 0) {
+        if (this.thread?.channel?.self_member_id && this.thread.id > 0) {
             rpc(
                 "/discuss/channel/notify_typing",
                 {

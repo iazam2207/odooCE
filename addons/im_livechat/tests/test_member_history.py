@@ -103,8 +103,12 @@ class TestLivechatMemberHistory(TestGetOperatorCommon, chatbot_common.ChatbotCas
         )
         self.authenticate("visitor_user", "visitor_user")
         data = self.make_jsonrpc_request(
-            "/discuss/channel/notify_typing",
-            {"channel_id": channel.id, "is_typing": True},
+            "/mail/message/post",
+            {
+                "thread_model": "discuss.channel",
+                "thread_id": channel.id,
+                "post_data": {"body": "hello john"},
+            },
             cookies={
                 guest_visitor_history.guest_id._cookie_name: guest_visitor_history.guest_id._format_auth_cookie()
             },
