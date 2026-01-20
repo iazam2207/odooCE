@@ -1865,6 +1865,9 @@ class TestDiscussFullPerformance(HttpCase, MailCommon):
     def _res_for_employee(self, employee):
         return {
             "id": employee.id,
+            "leave_date_from": False,
             "leave_date_to": False,
+            "request_date_from_period": False,
+            "next_working_day_on_leave": False,
             "work_location_type": False,
         }
