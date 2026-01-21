@@ -766,18 +766,33 @@ export const accountTaxHelpers = {
      * [!] Mirror of the same method in account_tax.py.
      * PLZ KEEP BOTH METHODS CONSISTENT WITH EACH OTHERS.
      */
-    normalize_target_factors(target_factors) {
-        const factors = target_factors.map((x, i) => [i, Math.abs(x.factor)]);
+    normalize_target_factors(target_factors, { force_factor = false } = {}) {
+        const factors = target_factors.map((x, i) => [
+            i,
+            force_factor ? x.factor : Math.abs(x.factor),
+        ]);
         factors.sort((a, b) => b[1] - a[1]);
         const sum_of_factors = factors.reduce((sum, x) => sum + x[1], 0.0);
-        return factors.map((x) => [x[0], sum_of_factors ? x[1] / sum_of_factors : 1 / factors.length]);
+        return factors.map((x) => [
+            x[0],
+            sum_of_factors ? x[1] / sum_of_factors : 1 / factors.length,
+        ]);
     },
 
     /**
      * [!] Mirror of the same method in account_tax.py.
      * PLZ KEEP BOTH METHODS CONSISTENT WITH EACH OTHERS.
      */
-    distribute_delta_amount_smoothly(precision_digits, delta_amount, target_factors) {
+    distribute_delta_amount_smoothly(
+        precision_digits,
+        delta_amount,
+        target_factors,
+        { force_factor = false } = {}
+    ) {
+        if (!target_factors.length) {
+            return [];
+        }
+
         const precision_rounding = Number(`1e-${precision_digits}`);
         const amounts_to_distribute = target_factors.map((x) => 0.0);
         if (floatIsZero(delta_amount, precision_digits)) {
@@ -789,26 +804,31 @@ export const accountTaxHelpers = {
         let remaining_errors = nb_of_errors;
 
         // Distribute using the factor first.
-        const factors = this.normalize_target_factors(target_factors);
+        const factors = this.normalize_target_factors(target_factors, {
+            force_factor: force_factor,
+        });
         for (const [i, factor] of factors) {
             if (!remaining_errors) {
                 break;
             }
 
-            const nb_of_amount_to_distribute = Math.min(
-                Math.round(factor * nb_of_errors),
-                remaining_errors
-            );
+            const amount = Math.round(factor * nb_of_errors);
+            const nb_of_amount_to_distribute = force_factor
+                ? amount
+                : Math.min(amount, remaining_errors);
+
             remaining_errors -= nb_of_amount_to_distribute;
             const amount_to_distribute = sign * nb_of_amount_to_distribute * precision_rounding;
             amounts_to_distribute[i] += amount_to_distribute;
         }
 
         // Distribute the remaining cents across the factors.
-        // There are sorted by the biggest first.
-        // Since the factors are normalized, the residual number of cents can't be higher than the number of factors.
-        for (let i = 0; i < remaining_errors; i++) {
-            amounts_to_distribute[factors[i][0]] += sign * precision_rounding;
+        // When forcing factors is possible that there are negative factors included, thus we need to specify
+        // if we need to remove or add from what we have remaining.
+        const direction = !force_factor || remaining_errors > 0 ? 1 : -1;
+        for (let i = 0; i < Math.abs(remaining_errors); i++) {
+            const idx = factors[i % factors.length][0];
+            amounts_to_distribute[idx] += sign * direction * precision_rounding;
         }
 
         return amounts_to_distribute;

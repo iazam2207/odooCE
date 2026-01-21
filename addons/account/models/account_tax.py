@@ -1808,7 +1808,7 @@ class AccountTax(models.Model):
             self._add_tax_details_in_base_line(base_line, company)
 
     @api.model
-    def _normalize_target_factors(self, target_factors):
+    def _normalize_target_factors(self, target_factors, force_factor=False):
         """ Normalize the factors passed as parameter to have a distribution having a sum of 1.
 
         [!] Mirror of the same method in account_tax.js.
@@ -1816,15 +1816,21 @@ class AccountTax(models.Model):
 
         :param target_factors:      A list of dictionary containing at least 'factor' being the weight
                                     defining how much delta will be allocated to this factor.
+                                    To allow forcing factors, 'force_target_factor' can be included
+                                    on the dictionary.
+        :param force_factor         Optional param to force a target factor.
         :return:                    A list of tuple <index, normalized_factor> for each 'target_factors' passed as parameter.
         """
-        factors = [(i, abs(target_factor['factor'])) for i, target_factor in enumerate(target_factors)]
+        factors = [
+            (i, target_factor['factor'] if force_factor else abs(target_factor['factor']))
+            for i, target_factor in enumerate(target_factors)
+        ]
         factors.sort(key=lambda x: x[1], reverse=True)
         sum_of_factors = sum(x[1] for x in factors)
         return [(i, factor / sum_of_factors if sum_of_factors else 1 / len(factors)) for i, factor in factors]
 
     @api.model
-    def _distribute_delta_amount_smoothly(self, precision_digits, delta_amount, target_factors):
+    def _distribute_delta_amount_smoothly(self, precision_digits, delta_amount, target_factors, force_factor=False):
         """ Distribute 'delta_amount' across the factors passed as parameter.
 
         For example, if 'delta_amount' = 0.03 and precision_digits is 3 and target factors is a list of 3 factors:
@@ -1844,8 +1850,12 @@ class AccountTax(models.Model):
         :param delta_amount:        The delta amount to be distributed.
         :param target_factors:      A list of dictionary containing at least 'factor' being the weight
                                     defining how much delta will be allocated to this factor.
+        :param force_factor         Optional param to force a target factor.
         :return:                    A list of floats, one per element in 'target_factors'.
         """
+        if not target_factors:
+            return []
+
         precision_rounding = float(f"1e-{precision_digits}")
         amounts_to_distribute = [0.0] * len(target_factors)
         if float_is_zero(delta_amount, precision_digits=precision_digits):
@@ -1856,24 +1866,25 @@ class AccountTax(models.Model):
         remaining_errors = nb_of_errors
 
         # Distribute using the factor first.
-        factors = self._normalize_target_factors(target_factors)
+        factors = self._normalize_target_factors(target_factors, force_factor=force_factor)
         for i, factor in factors:
             if not remaining_errors:
                 break
 
-            nb_of_amount_to_distribute = min(
-                round(factor * nb_of_errors),
-                remaining_errors,
-            )
+            amount = round(factor * nb_of_errors)
+            nb_of_amount_to_distribute = amount if force_factor else min(amount, remaining_errors)
+
             remaining_errors -= nb_of_amount_to_distribute
             amount_to_distribute = sign * nb_of_amount_to_distribute * precision_rounding
             amounts_to_distribute[i] += amount_to_distribute
 
         # Distribute the remaining cents across the factors.
-        # There are sorted by the biggest first.
-        # Since the factors are normalized, the residual number of cents can't be higher than the number of factors.
-        for i in range(remaining_errors):
-            amounts_to_distribute[factors[i][0]] += sign * precision_rounding
+        # When forcing factors is possible that there is a negative remaining_errors, thus we need to specify
+        # if we need to remove or add from what is remaining.
+        direction = 1 if not force_factor or remaining_errors > 0 else -1
+        for i in range(abs(remaining_errors)):
+            idx = factors[i % len(factors)][0]
+            amounts_to_distribute[idx] += sign * direction * precision_rounding
 
         return amounts_to_distribute
 
