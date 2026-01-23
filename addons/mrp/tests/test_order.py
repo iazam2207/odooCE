@@ -3559,7 +3559,12 @@ class TestMrpOrder(TestMrpCommon):
             mo = mo_form.save()
 
         self.assertTrue(mo.workorder_ids[0].date_start)
+        self.assertFalse(mo.workorder_ids[2].date_start)
+
+        mo.button_plan()
+        self.assertTrue(mo.workorder_ids[0].date_start)
         self.assertTrue(mo.workorder_ids[2].date_start)
+
 
     def test_compute_product_id(self):
         """
@@ -5542,3 +5547,6 @@ class TestTourMrpOrder(HttpCase):
         self.assertEqual(mo.move_raw_ids.move_line_ids.quantity, 7)
         self.assertEqual(mo.move_byproduct_ids.quantity, 7)
         self.assertEqual(len(mo.move_byproduct_ids.move_line_ids), 1)
+
+    def test_kanban_workorder(self):
+        self.env['mrp.workorder'].search([])._plan_workorders()

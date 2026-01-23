@@ -485,11 +485,11 @@ class MrpProduction(models.Model):
         for production in self:
             production.duration = sum(production.workorder_ids.mapped('duration'))
 
-    @api.depends("workorder_ids.date_start", "workorder_ids.date_finished", "date_start")
+    @api.depends("workorder_ids.is_planned")
     def _compute_is_planned(self):
         for production in self:
             if production.workorder_ids:
-                production.is_planned = any(wo.date_start and wo.date_finished for wo in production.workorder_ids)
+                production.is_planned = all(wo.is_planned for wo in production.workorder_ids)
             else:
                 production.is_planned = False
 
@@ -1668,8 +1668,8 @@ class MrpProduction(models.Model):
         for order in orders_to_plan:
             if as_soon_as_possible:
                 order.date_start = fields.Datetime.now()
-            order._plan_workorders()
-            order.message_post(body=self.env._("The manufacturing order has been planned."), subtype_id=self.env.ref('mrp.mrp_mo_planned').id)
+                order._plan_workorders(order.date_start)
+                order.message_post(body=self.env._("The manufacturing order has been planned."), subtype_id=self.env.ref('mrp.mrp_mo_planned').id)
         return True
 
     def _plan_workorders(self, replan=False):
@@ -1681,16 +1681,10 @@ class MrpProduction(models.Model):
         """
         self.ensure_one()
 
-        if not self.workorder_ids:
-            self.is_planned = True
-            return
-
         self._link_workorders_and_moves()
 
         # Plan workorders starting from final ones (those with no dependent workorders)
-        final_workorders = self.workorder_ids.filtered(lambda wo: not wo.needed_by_workorder_ids)
-        for workorder in final_workorders:
-            workorder._plan_workorder(replan)
+        self.workorder_ids.filtered(lambda wo: not wo.needed_by_workorder_ids)._plan_workorders()
 
         workorders = self.workorder_ids.filtered(lambda w: w.state not in ['done', 'cancel'])
         if not workorders:
