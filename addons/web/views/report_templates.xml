@@ -815,8 +815,8 @@
             </t>
         </t>
 
-        <t t-if="company.external_report_layout_id" t-call="{{company.external_report_layout_id.sudo().key}}"><t t-out="0"/></t>
-        <t t-else="else" t-call="web.external_layout_standard"><t t-out="0"/></t>
+        <t t-set="chosen_layout" t-value="env.context.get('chosen_layout') or company.external_report_layout_id.sudo().key or 'web.external_layout_standard'"/>
+        <t t-call="{{chosen_layout}}"><t t-out="0"/></t>
 
     </template>
 
