@@ -294,3 +294,15 @@ class TestPaymentTransaction(PaymentCommon):
             'redirect', operation='validation', amount=0, reference='tx-validation',
         )
         validation_tx._validate_amount_and_currency(None, None)
+
+    def test_validate_amount_uses_payment_minor_unit(self):
+        self.currency = self.env.ref('base.EUR')
+        self.currency.rounding = 0.001
+        self.amount = 123.452
+        tx = self._create_transaction('direct', state='done', reference='tx-direct')
+        self._assert_does_not_raise(
+            ValidationError,
+            tx._validate_amount_and_currency,
+            123.45,
+            self.currency.name,
+        )
