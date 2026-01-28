@@ -7,6 +7,10 @@ export class AgeVerificationPopup extends Popup {
     static selector = ".s_popup.s_age_verification_popup";
     dynamicContent = {
         ...this.dynamicContent,
+        _root: {
+            ...this.dynamicContent._root,
+            "t-att-data-age-verification-pending": () => String(!this.popupAlreadyShown),
+        },
         ".o_age_verification_yes_btn": {
             "t-on-click.prevent": this.hidePopup,
         },
