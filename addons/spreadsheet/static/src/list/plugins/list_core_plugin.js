@@ -1,14 +1,20 @@
 import { CommandResult } from "../../o_spreadsheet/cancelled_reason";
 import { helpers } from "@odoo/o-spreadsheet";
-import { Domain } from "@web/core/domain";
 import { deepCopy } from "@web/core/utils/objects";
 import { OdooCorePlugin } from "@spreadsheet/plugins";
 
-const { getMaxObjectId } = helpers;
+const { getMaxObjectId, deepEquals } = helpers;
+
+/**
+ * @typedef {Object} ListColumn
+ * @property {string} name The technical field path of the column
+ * @property {string} [string] The custom display name of the column
+ * @property {boolean} [hidden] Whether the column is hidden or not
+ */
 
 /**
  * @typedef {Object} ListDefinition
- * @property {Array<string>} columns
+ * @property {Array<ListColumn>} columns
  * @property {Object} context
  * @property {Array<Array<string>>} domain
  * @property {string} id The id of the list
@@ -41,13 +47,18 @@ export class ListCorePlugin extends OdooCorePlugin {
         this.lists = {};
     }
 
+    /**
+     * @param {AllCoreCommand} cmd
+     *
+     * @returns {string | string[]}
+     */
     allowDispatch(cmd) {
         switch (cmd.type) {
             case "INSERT_ODOO_LIST":
-                if (cmd.id !== this.nextId.toString()) {
+                if (cmd.listId !== this.nextId.toString()) {
                     return CommandResult.InvalidNextId;
                 }
-                if (this.lists[cmd.id]) {
+                if (this.lists[cmd.listId]) {
                     return CommandResult.ListIdDuplicated;
                 }
                 break;
@@ -68,6 +79,13 @@ export class ListCorePlugin extends OdooCorePlugin {
                 }
                 break;
             case "UPDATE_ODOO_LIST":
+                if (!(cmd.listId in this.lists)) {
+                    return CommandResult.ListIdNotFound;
+                }
+                if (deepEquals(this.lists[cmd.listId].definition, cmd.list)) {
+                    return CommandResult.ListDefinitionUnchanged;
+                }
+                break;
             case "UPDATE_ODOO_LIST_DOMAIN":
                 if (!(cmd.listId in this.lists)) {
                     return CommandResult.ListIdNotFound;
@@ -78,17 +96,17 @@ export class ListCorePlugin extends OdooCorePlugin {
     }
 
     /**
-     * Handle a spreadsheet command
+     * @param {AllCoreCommand} cmd
      *
-     * @param {Object} cmd Command
      */
     handle(cmd) {
         switch (cmd.type) {
             case "INSERT_ODOO_LIST": {
-                const { sheetId, col, row, id, definition, linesNumber, columns } = cmd;
+                const { sheetId, col, row, definition, listId, linesNumber, mode } = cmd;
                 const anchor = [col, row];
-                this._addList(id, definition);
-                this._insertList(sheetId, anchor, id, linesNumber, columns);
+                this._addList(listId, definition);
+                const columns = this.lists[listId].definition.columns;
+                this._insertList(sheetId, anchor, listId, linesNumber, columns, mode);
                 break;
             }
             case "DUPLICATE_ODOO_LIST": {
@@ -99,9 +117,9 @@ export class ListCorePlugin extends OdooCorePlugin {
                 break;
             }
             case "RE_INSERT_ODOO_LIST": {
-                const { sheetId, col, row, id, linesNumber, columns } = cmd;
+                const { sheetId, col, row, listId, linesNumber, columns, mode } = cmd;
                 const anchor = [col, row];
-                this._insertList(sheetId, anchor, id, linesNumber, columns);
+                this._insertList(sheetId, anchor, listId, linesNumber, columns, mode);
                 break;
             }
             case "RENAME_ODOO_LIST": {
@@ -162,7 +180,7 @@ export class ListCorePlugin extends OdooCorePlugin {
     }
 
     /**
-     * Retrieve the next available id for a new list
+    //  * Retrieve the next available id for a new list
      *
      * @returns {string} id
      */
@@ -177,7 +195,7 @@ export class ListCorePlugin extends OdooCorePlugin {
     getListDefinition(id) {
         const def = this.lists[id].definition;
         return {
-            columns: [...def.metaData.columns],
+            columns: def.columns,
             domain: def.searchParams.domain,
             model: def.metaData.resModel,
             context: { ...def.searchParams.context },
@@ -225,10 +243,15 @@ export class ListCorePlugin extends OdooCorePlugin {
      * @param {number} linesNumber Number of records to insert
      * @param {Array<Object>} columns Columns ({name, type})
      */
-    _insertList(sheetId, anchor, id, linesNumber, columns) {
-        this._resizeSheet(sheetId, anchor, columns.length, linesNumber + 1);
-        this._insertHeaders(sheetId, anchor, id, columns);
-        this._insertValues(sheetId, anchor, id, columns, linesNumber);
+    _insertList(sheetId, anchor, id, linesNumber, columns, mode) {
+        if (mode === "static") {
+            this._resizeSheet(sheetId, anchor, columns.length, linesNumber + 1);
+            this._insertHeaders(sheetId, anchor, id, columns);
+            this._insertValues(sheetId, anchor, id, columns, linesNumber);
+        } else {
+            this._resizeSheet(sheetId, anchor, columns.length, linesNumber + 1);
+            this._insertSplillableList(sheetId, anchor, id, linesNumber);
+        }
     }
 
     _insertHeaders(sheetId, anchor, id, columns) {
@@ -263,6 +286,15 @@ export class ListCorePlugin extends OdooCorePlugin {
             }
             row++;
         }
+    }
+
+    _insertSplillableList(sheetId, anchor, id, linesNumber) {
+        this.dispatch("UPDATE_CELL", {
+            sheetId,
+            col: anchor[0],
+            row: anchor[1],
+            content: `=ODOO.LIST(${id}, ${linesNumber})`,
+        });
     }
 
     /**
@@ -314,7 +346,6 @@ export class ListCorePlugin extends OdooCorePlugin {
                 const definition = {
                     metaData: {
                         resModel: list.model,
-                        columns: list.columns,
                     },
                     searchParams: {
                         domain: list.domain,
@@ -323,6 +354,7 @@ export class ListCorePlugin extends OdooCorePlugin {
                     },
                     actionXmlId: list.actionXmlId,
                     name: list.name,
+                    columns: list.columns,
                 };
                 this._addList(id, definition);
             }
@@ -338,7 +370,7 @@ export class ListCorePlugin extends OdooCorePlugin {
         data.lists = {};
         for (const id in this.lists) {
             data.lists[id] = JSON.parse(JSON.stringify(this.getListDefinition(id)));
-            data.lists[id].domain = new Domain(data.lists[id].domain).toJson();
+            // data.lists[id].domain = new Domain(data.lists[id].domain).toJson();
         }
         data.listNextId = this.nextId;
     }

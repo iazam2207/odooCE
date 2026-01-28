@@ -64085,6 +64085,7 @@ class Model extends EventBus {
             dispatch: (command) => {
                 const result = this.checkDispatchAllowedRemoteCommand(command);
                 if (!result.isSuccessful) {
+                    debugger
                     // core views plugins need to be invalidated
                     this.dispatchToHandlers(this.coreHandlers, {
                         type: "UNDO",

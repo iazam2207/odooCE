@@ -137,9 +137,11 @@ test("List name default is model name", () => {
             1: {
                 name: "Name",
                 model: "Model",
+                columns: [],
             },
             2: {
                 model: "Model",
+                columns: [],
             },
         },
     };
@@ -213,6 +215,7 @@ test("fieldMatchings are moved from filters to their respective datasources", ()
         lists: {
             1: {
                 name: "Name",
+                columns: [],
             },
         },
         sheets: [
@@ -284,6 +287,7 @@ test("fieldMatchings offsets are correctly preserved after migration", () => {
         lists: {
             1: {
                 name: "Name",
+                columns: [],
             },
         },
         sheets: [

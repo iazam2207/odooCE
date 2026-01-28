@@ -6,7 +6,7 @@ export async function createSpreadsheetWithPivotAndList() {
     const { model, env } = await createSpreadsheetWithPivot();
     insertListInSpreadsheet(model, {
         model: "partner",
-        columns: ["foo", "bar", "date", "product_id"],
+        columns: [{ name: "foo" }, { name: "bar" }, { name: "date" }, { name: "product_id" }],
     });
     await animationFrame();
     return { env, model };

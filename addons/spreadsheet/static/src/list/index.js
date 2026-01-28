@@ -19,6 +19,7 @@ const { coreTypes, invalidateEvaluationCommands } = spreadsheet;
 
 const { cellMenuRegistry } = spreadsheet.registries;
 
+// coreTypes.add("ADD_ODOO_LIST");
 coreTypes.add("INSERT_ODOO_LIST");
 coreTypes.add("RENAME_ODOO_LIST");
 coreTypes.add("REMOVE_ODOO_LIST");
@@ -29,6 +30,7 @@ coreTypes.add("ADD_LIST_DOMAIN");
 coreTypes.add("DUPLICATE_ODOO_LIST");
 
 invalidateEvaluationCommands.add("UPDATE_ODOO_LIST_DOMAIN");
+// invalidateEvaluationCommands.add("ADD_ODOO_LIST");
 invalidateEvaluationCommands.add("UPDATE_ODOO_LIST");
 invalidateEvaluationCommands.add("INSERT_ODOO_LIST");
 invalidateEvaluationCommands.add("REMOVE_ODOO_LIST");
@@ -51,6 +53,7 @@ cellMenuRegistry.add(
 );
 
 inverseCommandRegistry
+    // .add("ADD_ODOO_LIST", identity)
     .add("INSERT_ODOO_LIST", identity)
     .add("UPDATE_ODOO_LIST_DOMAIN", identity)
     .add("UPDATE_ODOO_LIST", identity)

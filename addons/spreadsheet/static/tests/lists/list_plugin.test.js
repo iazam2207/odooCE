@@ -80,18 +80,20 @@ test("ODOO.LIST.HEADER with a custom header string", async () => {
 test("Return display name of selection field", async () => {
     const { model } = await createSpreadsheetWithList({
         model: "res.currency",
-        columns: ["position"],
+        columns: [{ name: "position" }],
     });
     expect(getCellValue(model, "A2")).toBe("A");
 });
 
 test("Return display_name of many2one field", async () => {
-    const { model } = await createSpreadsheetWithList({ columns: ["product_id"] });
+    const { model } = await createSpreadsheetWithList({
+        columns: [{ name: "product_id" }],
+    });
     expect(getCellValue(model, "A2")).toBe("xphone");
 });
 
 test("Boolean fields are correctly formatted", async () => {
-    const { model } = await createSpreadsheetWithList({ columns: ["bar"] });
+    const { model } = await createSpreadsheetWithList({ columns: [{ name: "bar" }] });
     expect(getCellValue(model, "A2")).toBe(true);
     expect(getCellValue(model, "A5")).toBe(false);
 });
@@ -105,7 +107,7 @@ test("Numeric/monetary fields are correctly loaded and displayed", async () => {
         pognon: 0,
     });
     const { model } = await createSpreadsheetWithList({
-        columns: ["pognon", "probability", "field_with_array_agg"],
+        columns: [{ name: "pognon" }, { name: "probability" }, { name: "field_with_array_agg" }],
     });
 
     // prettier-ignore
@@ -121,7 +123,7 @@ test("Numeric/monetary fields are correctly loaded and displayed", async () => {
 test("Text fields are correctly loaded and displayed", async () => {
     Partner._records = [{ name: "Record 1" }, { name: false }];
     const { model } = await createSpreadsheetWithList({
-        columns: ["name"],
+        columns: [{ name: "name" }],
     });
     expect(getCellFormattedValue(model, "A2")).toBe("Record 1");
     expect(getCellFormattedValue(model, "A3")).toBe("");
@@ -147,7 +149,7 @@ test("properties field displays property display names", async () => {
         },
     ];
     const { model } = await createSpreadsheetWithList({
-        columns: ["partner_properties"],
+        columns: [{ name: "partner_properties" }],
     });
     expect(getCellValue(model, "A2")).toBe("prop 1, prop 2");
 });
@@ -169,20 +171,21 @@ test("Can remove a list with undo after editing a cell", async function () {
     expect(getCellContent(model, "G10")).toBe("");
     model.dispatch("REQUEST_UNDO");
     expect(getCellContent(model, "B1")).toBe("");
+    model.dispatch("REQUEST_UNDO");
     expect(model.getters.getListIds().length).toBe(0);
 });
 
 test("List formulas are correctly formatted at evaluation", async function () {
     const { model } = await createSpreadsheetWithList({
         columns: [
-            "foo",
-            "probability",
-            "bar",
-            "date",
-            "create_date",
-            "product_id",
-            "pognon",
-            "name",
+            { name: "foo" },
+            { name: "probability" },
+            { name: "bar" },
+            { name: "date" },
+            { name: "create_date" },
+            { name: "product_id" },
+            { name: "pognon" },
+            { name: "name" },
         ],
         linesNumber: 2,
     });
@@ -210,7 +213,7 @@ test("List formulas are correctly formatted at evaluation", async function () {
 
 test("List formulas date formats are locale dependant", async function () {
     const { model } = await createSpreadsheetWithList({
-        columns: ["date", "create_date"],
+        columns: [{ name: "date" }, { name: "create_date" }],
         linesNumber: 2,
     });
     await waitForDataLoaded(model);
@@ -226,7 +229,7 @@ test("List formulas date formats are locale dependant", async function () {
 
 test("Json fields are not supported in list formulas", async function () {
     const { model } = await createSpreadsheetWithList({
-        columns: ["foo", "jsonField"],
+        columns: [{ name: "foo" }, { name: "jsonField" }],
         linesNumber: 2,
     });
     setCellContent(model, "A1", `=ODOO.LIST.VALUE(1,1,"foo")`);
@@ -295,7 +298,7 @@ test("Referencing non-existing fields does not crash", async function () {
     const forbiddenFieldName = "a_field";
     let spreadsheetLoaded = false;
     const { model } = await createSpreadsheetWithList({
-        columns: ["bar", "product_id"],
+        columns: [{ name: "bar" }, { name: "product_id" }],
         mockRPC: async function (route, args) {
             if (
                 spreadsheetLoaded &&
@@ -332,7 +335,7 @@ test("don't fetch list data if no formula use it", async function () {
         lists: {
             1: {
                 id: 1,
-                columns: ["foo", "contact_name"],
+                columns: [{ name: "foo" }, { name: "contact_name" }],
                 domain: [],
                 model: "partner",
                 orderBy: [],
@@ -358,7 +361,7 @@ test("don't fetch list data if no formula use it", async function () {
     expect(getCellValue(model, "A1")).toBe("Loading...");
     await animationFrame();
     expect(getCellValue(model, "A1")).toBe(12);
-    expect.verifySteps(["partner/fields_get", "partner/web_search_read"]);
+    expect.verifySteps(["partner/fields_get", "partner/search_count", "partner/web_search_read"]);
 });
 
 test("user context is combined with list context to fetch data", async function () {
@@ -382,7 +385,7 @@ test("user context is combined with list context to fetch data", async function 
         lists: {
             1: {
                 id: 1,
-                columns: ["name", "contact_name"],
+                columns: [{ name: "name" }, { name: "contact_name" }],
                 domain: [],
                 model: "partner",
                 orderBy: [],
@@ -476,7 +479,7 @@ test("Can undo/redo a delete list", async function () {
     expect(B4.value).toBe("#ERROR");
 });
 
-test("can update a list", async () => {
+test("can update a list ", async () => {
     let spreadsheetLoaded = false;
     let isInitialUpdate = true;
     let isUndoUpdate = false;
@@ -513,6 +516,7 @@ test("can update a list", async () => {
             orderBy: [{ name: "name", asc: false }],
             domain: [["name", "in", ["hola"]]],
         },
+        columns: listDef.columns,
     };
     model.dispatch("UPDATE_ODOO_LIST", {
         listId,
@@ -544,6 +548,56 @@ test("can update a list", async () => {
     expect(model.getters.getListDefinition(listId)).toEqual(updatedListDef);
 });
 
+test("changing a column name does not trigger RPC", async () => {
+    let spreadsheetLoaded = false;
+    const { model } = await createSpreadsheetWithList({
+        mockRPC: async function (route, args) {
+            if (
+                spreadsheetLoaded &&
+                args.method === "web_search_read" &&
+                args.model === "partner"
+            ) {
+                expect.step("data-fetched");
+            }
+        },
+    });
+    const [listId] = model.getters.getListIds();
+    spreadsheetLoaded = true;
+    const listDef = model.getters.getListModelDefinition(listId);
+    const columns = [...listDef.columns];
+    columns[0] = { ...columns[0], name: "new_field_name" };
+    model.dispatch("UPDATE_ODOO_LIST", {
+        listId,
+        list: { ...listDef, columns },
+    });
+    expect.verifySteps([]);
+});
+
+test("changing a column visibility does not trigger RPC", async () => {
+    let spreadsheetLoaded = false;
+    const { model } = await createSpreadsheetWithList({
+        mockRPC: async function (route, args) {
+            if (
+                spreadsheetLoaded &&
+                args.method === "web_search_read" &&
+                args.model === "partner"
+            ) {
+                expect.step("data-fetched");
+            }
+        },
+    });
+    const [listId] = model.getters.getListIds();
+    spreadsheetLoaded = true;
+    const listDef = model.getters.getListModelDefinition(listId);
+    const columns = [...listDef.columns];
+    columns[0] = { ...columns[0], hidden: !columns[0].hidden };
+    model.dispatch("UPDATE_ODOO_LIST", {
+        listId,
+        list: { ...listDef, columns },
+    });
+    expect.verifySteps([]);
+});
+
 test("can edit list domain", async () => {
     const { model } = await createSpreadsheetWithList();
     const [listId] = model.getters.getListIds();
@@ -569,7 +623,13 @@ test("can edit list domain", async () => {
 
 test("can edit list sorting", async () => {
     const { model } = await createSpreadsheetWithList({
-        columns: ["foo", "bar", "date", "probability", "pognon"],
+        columns: [
+            { name: "foo" },
+            { name: "bar" },
+            { name: "date" },
+            { name: "probability" },
+            { name: "pognon" },
+        ],
     });
     // prettier-ignore
     const initialGrid = [
@@ -796,7 +856,7 @@ test("field matching is removed when filter is deleted", async function () {
 
 test("Preload currency of monetary field", async function () {
     await createSpreadsheetWithList({
-        columns: ["pognon"],
+        columns: [{ name: "pognon" }],
         mockRPC: async function (route, args) {
             if (args.method === "web_search_read" && args.model === "partner") {
                 const spec = args.kwargs.specification;
@@ -817,7 +877,7 @@ test("Preload currency of monetary field", async function () {
 
 test("add currency field after the list has been loaded", async function () {
     const { model } = await createSpreadsheetWithList({
-        columns: ["pognon"],
+        columns: [{ name: "pognon" }],
     });
     setCellContent(model, "A1", '=ODOO.LIST.VALUE(1, 1, "pognon")');
     await waitForDataLoaded(model);
@@ -841,7 +901,7 @@ test("fetch all and only required fields", async function () {
         lists: {
             1: {
                 id: 1,
-                columns: ["foo", "contact_name"],
+                columns: [{ name: "foo" }, { name: "contact_name" }],
                 domain: [],
                 model: "partner",
                 orderBy: [],
@@ -884,7 +944,7 @@ test("fetch all required positions, including the evaluated ones", async functio
         lists: {
             1: {
                 id: 1,
-                columns: ["foo"],
+                columns: [{ name: "foo" }],
                 domain: [],
                 model: "partner",
                 orderBy: [],
@@ -906,7 +966,7 @@ test("fetch all required positions, including the evaluated ones", async functio
 
 test("list with both a monetary field and the related currency field 1", async function () {
     const { model } = await createSpreadsheetWithList({
-        columns: ["pognon", "currency_id"],
+        columns: [{ name: "pognon" }, { name: "currency_id" }],
     });
     setCellContent(model, "A1", '=ODOO.LIST.VALUE(1, 1, "pognon")');
     setCellContent(model, "A2", '=ODOO.LIST.VALUE(1, 1, "currency_id")');
@@ -917,7 +977,7 @@ test("list with both a monetary field and the related currency field 1", async f
 
 test("list with both a monetary field and the related currency field 2", async function () {
     const { model } = await createSpreadsheetWithList({
-        columns: ["currency_id", "pognon"],
+        columns: [{ name: "currency_id" }, { name: "pognon" }],
     });
     setCellContent(model, "A1", '=ODOO.LIST.VALUE(1, 1, "pognon")');
     setCellContent(model, "A2", '=ODOO.LIST.VALUE(1, 1, "currency_id")');
@@ -939,7 +999,7 @@ test("List record limit is computed during the import and UPDATE_CELL", async fu
         lists: {
             1: {
                 id: 1,
-                columns: ["foo", "contact_name"],
+                columns: [{ name: "foo" }, { name: "contact_name" }],
                 domain: [],
                 model: "partner",
                 orderBy: [],
@@ -964,7 +1024,7 @@ test("Spec of web_search_read is minimal", async function () {
         lists: {
             1: {
                 id: 1,
-                columns: ["currency_id", "pognon", "foo"],
+                columns: [{ name: "currency_id" }, { name: "pognon" }, { name: "foo" }],
                 model: "partner",
                 orderBy: [],
             },
@@ -1005,7 +1065,7 @@ test("can import (export) contextual domain", async function () {
         lists: {
             1: {
                 id: 1,
-                columns: ["foo", "contact_name"],
+                columns: [{ name: "foo" }, { name: "contact_name" }],
                 domain: '[("foo", "=", uid)]',
                 model: "partner",
                 orderBy: [],
@@ -1035,7 +1095,7 @@ test("can import (export) action xml id", async function () {
         lists: {
             [listId]: {
                 id: listId,
-                columns: ["foo"],
+                columns: [{ name: "foo" }],
                 domain: [],
                 model: "partner",
                 orderBy: [],
@@ -1153,15 +1213,16 @@ test("INSERT_ODOO_LIST_WITH_TABLE adds a table that maches the list dimension", 
     const col = 0;
     const row = 19;
     const threshold = 5;
-    const { definition, columns } = generateListDefinition(resModel, currentColumns);
+    const definition = generateListDefinition(resModel, currentColumns);
+    const newListId = model.getters.getNextListId();
     model.dispatch("INSERT_ODOO_LIST_WITH_TABLE", {
         sheetId,
         col,
         row,
-        id: model.getters.getNextListId(),
+        listId: newListId,
         definition,
         linesNumber: threshold,
-        columns,
+        mode: "static",
     });
     const table = model.getters.getTable({ sheetId, col, row });
     expect(table.range.zone).toEqual(toZone("A20:D25"));

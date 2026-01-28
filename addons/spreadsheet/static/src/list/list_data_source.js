@@ -12,7 +12,7 @@ import { orderByToString } from "@web/search/utils/order_by";
 import * as spreadsheet from "@odoo/o-spreadsheet";
 import { LOADING_ERROR } from "@spreadsheet/data_sources/data_source";
 
-const { toNumber } = spreadsheet.helpers;
+const { toNumber, deepEquals } = spreadsheet.helpers;
 const { DEFAULT_LOCALE } = spreadsheet.constants;
 
 /**
@@ -42,8 +42,10 @@ export class ListDataSource extends OdooViewsDataSource {
         super(services, params);
         this.maxPosition = 0;
         this.maxPositionFetched = 0;
+        this.numberRecordsLoaded = 0;
         this.data = [];
-        this.fieldPathsToFetch = new Set(["id"]);
+        this.fieldPathsToFetch = new Set(params.columns.map((col) => col.name).concat(["id"]));
+        this.definitionColumns = params.columns.map((col) => col.name);
         this.alreadyFetchedFieldPaths = new Set();
         this.fieldService = services.env.services.field;
         this.fieldPathsToFieldMap = {};
@@ -55,6 +57,31 @@ export class ListDataSource extends OdooViewsDataSource {
      */
     increaseMaxPosition(position) {
         this.maxPosition = Math.max(this.maxPosition, position);
+    }
+
+    onDefinitionChange(nextDefinition) {
+        let shouldReload = false;
+        const searchParams = JSON.parse(JSON.stringify(nextDefinition.searchParams));
+        if (!deepEquals(this._initialSearchParams, searchParams)) {
+            this._initialSearchParams = searchParams;
+            this._customDomain = this._initialSearchParams.domain;
+            shouldReload = true;
+        }
+        const columns = nextDefinition.columns.map((col) => col.name);
+        if (!deepEquals([...this.definitionColumns].sort(), [...columns].sort())) {
+            this.definitionColumns = columns;
+            shouldReload = true;
+        }
+
+        const metaData = JSON.parse(JSON.stringify(nextDefinition.metaData));
+        if (!deepEquals(this._metaData, metaData)) {
+            this._metaData = metaData;
+            shouldReload = true;
+        }
+
+        if (shouldReload) {
+            this._triggerFetching();
+        }
     }
 
     isModelValid() {
@@ -84,13 +111,18 @@ export class ListDataSource extends OdooViewsDataSource {
 
     async _load() {
         await super._load();
+        // TODORAR not sure it's worth deleting valid values... the field path cannot change nature,
+        // can it ? it can only appear/disappear which make them  valid-invalid we could simply mark them as such
+        this.fieldPathsToFieldMap = {};
+        const { domain, orderBy, context } = this._searchParams;
+        this.recordsCount = await this._orm.searchCount(this._metaData.resModel, domain, {
+            context,
+        });
+        const specification = await this._getReadSpec();
         if (this.maxPosition === 0) {
             this.data = [];
             return;
         }
-        this.fieldPathsToFieldMap = {};
-        const { domain, orderBy, context } = this._searchParams;
-        const specification = await this._getReadSpec();
         const { records } = await this._orm.webSearchRead(this._metaData.resModel, domain, {
             specification,
             order: orderByToString(orderBy),
@@ -99,6 +131,7 @@ export class ListDataSource extends OdooViewsDataSource {
         });
         this.alreadyFetchedFieldPaths = new Set([...this.fieldPathsToFetch]);
         this.data = records;
+        this.numberRecordsLoaded = records.length;
         this.maxPositionFetched = this.maxPosition;
     }
 
@@ -147,6 +180,8 @@ export class ListDataSource extends OdooViewsDataSource {
      * Get the fields to fetch from the server.
      */
     async _getReadSpec() {
+        // FIXME: this method both populates fieldPathsToFieldMap and returns the spec for the read.
+        // This is not ideal and should be split in two methods but would require to store additional info
         const allFieldPaths = await Promise.all(
             [...this.fieldPathsToFetch].map((fieldPath) =>
                 this.fieldService.loadPath(this._metaData.resModel, fieldPath)
@@ -224,6 +259,7 @@ export class ListDataSource extends OdooViewsDataSource {
             return this._loadError;
         }
         if (position >= this.maxPositionFetched) {
+            // only update if position < maxFetchablePosition
             this.increaseMaxPosition(position + 1);
             // A reload is needed because the asked position is not already loaded.
             this._triggerFetching();
