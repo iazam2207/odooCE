@@ -97,7 +97,7 @@ export class FormFieldOption extends BaseOptionComponent {
                 isFormDateTime: !!currentFieldInputEl.closest(".s_website_form_datetime"),
                 hasDateTimePicker: currentFieldInputEl.classList.contains("datetimepicker-input"),
                 isTextArea: currentFieldInputEl.nodeName === "TEXTAREA",
-                defaultRequirementText: "example",
+                defaultRequirementText: currentFieldInputEl.type === "email" ? "example.com" : "example",
             };
         });
 
