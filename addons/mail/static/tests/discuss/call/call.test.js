@@ -12,6 +12,7 @@ import {
     SIZES,
     start,
     startServer,
+    simulateSelfSpeaking,
     triggerEvents,
     triggerHotkey,
     waitStoreFetch,
@@ -1294,4 +1295,63 @@ test("open conversation from call invitation (discuss app)", async () => {
     await contains(".o-discuss-CallInvitation");
     await click("[title='Join Call']");
     await contains(".o-mail-DiscussContent-threadName[title=General]");
+});
+
+test("mute suggestion appearance and cooldown", async () => {
+    const [ACTIVATION_DURATION, DISPLAY_DURATION, COOLDOWN_DURATION] = [1000, 4000, 60000];
+    const suggestionSelector =
+        ".o_popover span:text('Are you talking? Your mic is off. Click the mic to turn it on.')";
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const env = await start();
+    const rtc = env.services["discuss.rtc"];
+    await openDiscuss(channelId);
+    await click("[title='Start Call']");
+    await contains(".o-discuss-Call");
+    await click("button[title='Mute']");
+    // sustained talking triggers suggestion
+    await simulateSelfSpeaking(rtc.selfSession, ACTIVATION_DURATION);
+    await contains(suggestionSelector);
+    // auto-hides after display duration
+    await advanceTime(DISPLAY_DURATION);
+    await contains(suggestionSelector, { count: 0 });
+    // cooldown prevents immediate re-appearance
+    await advanceTime(COOLDOWN_DURATION / 2); // in cooldown
+    await simulateSelfSpeaking(rtc.selfSession, ACTIVATION_DURATION);
+    await contains(suggestionSelector, { count: 0 });
+    await advanceTime(COOLDOWN_DURATION / 2); // cooldown end
+    // unsustained talking do not trigger suggestion
+    await simulateSelfSpeaking(rtc.selfSession, ACTIVATION_DURATION - 300);
+    await contains(suggestionSelector, { count: 0 });
+    // valid attempt post-cooldown triggers suggestion
+    await simulateSelfSpeaking(rtc.selfSession, ACTIVATION_DURATION);
+    await contains(suggestionSelector);
+});
+
+test("mute suggestion dismissal and resetting", async () => {
+    const [ACTIVATION_DURATION, DISPLAY_DURATION, COOLDOWN_DURATION] = [1000, 4000, 60000];
+    const suggestionSelector =
+        ".o_popover span:text('Are you talking? Your mic is off. Click the mic to turn it on.')";
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "General" });
+    const env = await start();
+    const rtc = env.services["discuss.rtc"];
+    await openDiscuss(channelId);
+    await click("[title='Start Call']");
+    await contains(".o-discuss-Call");
+    await click("button[title='Mute']");
+    await simulateSelfSpeaking(rtc.selfSession, ACTIVATION_DURATION);
+    await contains(suggestionSelector);
+    // manual dismissal hides suggestion
+    await click(".o_popover i[aria-label='Dismiss']");
+    await contains(suggestionSelector, { count: 0 });
+    await advanceTime(DISPLAY_DURATION + COOLDOWN_DURATION); // cooldown end
+    // dismissal persists preventing recurrence
+    await simulateSelfSpeaking(rtc.selfSession, ACTIVATION_DURATION);
+    await contains(suggestionSelector, { count: 0 });
+    // suggestion reappears after reset (toggle mute to reset)
+    await click("button[title='Unmute']");
+    await click("button[title='Mute']");
+    await simulateSelfSpeaking(rtc.selfSession, ACTIVATION_DURATION);
+    await contains(suggestionSelector);
 });
