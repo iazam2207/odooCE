@@ -182,6 +182,7 @@ export class FormOptionPlugin extends Plugin {
             SetRequirementComparatorAction,
             SetMultipleFilesAction,
             SetCharacterLimitAction,
+            SetAllowedFileTypesAction,
         },
         content_not_editable_selectors: ".s_website_form form",
         content_editable_selectors: [
@@ -1430,6 +1431,46 @@ export class SetCharacterLimitAction extends BuilderAction {
     }
     isApplied({ editingElement: inputEl }) {
         return inputEl.hasAttribute("maxlength") && inputEl.hasAttribute("minlength");
+    }
+}
+/**
+ * Restricts to the allowed file types on file input fields.
+ * When applied, it adds the selected file type to the allowed types.
+ */
+export class SetAllowedFileTypesAction extends BuilderAction {
+    static id = "setAllowedFileTypes";
+    apply({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (activeValue === "enabled") {
+            inputEl.dataset.allowedFileTypes = "[]";
+        } else if (activeValue === "pdf") {
+            inputEl.dataset.allowedFileTypes = JSON.stringify([activeValue]);
+        } else {
+            let allowedFileTypes = JSON.parse(inputEl.dataset.allowedFileTypes);
+            allowedFileTypes = allowedFileTypes.filter((fileType) => fileType !== "pdf");
+            if (!allowedFileTypes.includes(activeValue)) {
+                allowedFileTypes.push(activeValue);
+            }
+            inputEl.dataset.allowedFileTypes = JSON.stringify(allowedFileTypes);
+        }
+    }
+    clean({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (activeValue === "enabled") {
+            delete inputEl.dataset.allowedFileTypes;
+        } else {
+            let allowedFileTypes = JSON.parse(inputEl.dataset.allowedFileTypes);
+            allowedFileTypes = allowedFileTypes.filter((fileType) => fileType !== activeValue);
+            inputEl.dataset.allowedFileTypes = JSON.stringify(allowedFileTypes);
+            inputEl.dataset.allowedFileTypes = "[]";
+        }
+    }
+    isApplied({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (activeValue === "enabled") {
+            return !!inputEl.dataset.allowedFileTypes;
+        } else if (inputEl.dataset.allowedFileTypes) {
+            const currentValue = JSON.parse(inputEl.dataset.allowedFileTypes);
+            return currentValue.includes(activeValue);
+        }
+        return false;
     }
 }
 
