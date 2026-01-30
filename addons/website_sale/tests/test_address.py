@@ -630,8 +630,7 @@ class TestCheckoutAddress(WebsiteSaleCommon):
         self.product.taxes_id = [Command.set(tax_15_incl.ids)]
         self.partner.country_id = self.country_id
 
-        cart = self.empty_cart
-        cart.order_line = [Command.create({'product_id': self.product.id})]
+        cart = self._create_so(order_line=[Command.create({'product_id': self.product.id})])
         amount_untaxed = cart.amount_untaxed
 
         self.assertEqual(cart.fiscal_position_id, fpos_be)

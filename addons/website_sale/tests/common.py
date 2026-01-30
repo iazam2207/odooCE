@@ -11,7 +11,7 @@ from odoo.tools import lazy
 
 from odoo.addons.delivery.tests.common import DeliveryCommon
 from odoo.addons.http_routing.tests.common import MockRequest as websiteMockRequest
-from odoo.addons.product.tests.common import ProductCommon
+from odoo.addons.sale.tests.common import SaleCommon
 from odoo.addons.website_sale.models.website import (
     CART_SESSION_CACHE_KEY,
     FISCAL_POSITION_SESSION_CACHE_KEY,
@@ -48,8 +48,7 @@ def MockRequest(
         yield request
 
 
-class WebsiteSaleCommon(ProductCommon, DeliveryCommon):
-    # Not based on SaleCommon as there is no need for SalesTeamCommon nor standard SaleCommon data
+class WebsiteSaleCommon(SaleCommon, DeliveryCommon):
 
     @classmethod
     def setUpClass(cls):
@@ -67,11 +66,6 @@ class WebsiteSaleCommon(ProductCommon, DeliveryCommon):
 
         cls.public_user = cls.website.user_id
         cls.public_partner = cls.public_user.partner_id
-
-        cls.empty_cart = cls.env['sale.order'].create({
-            'partner_id': cls.partner.id,
-            'website_id': cls.website.id,
-        })
         cls.cart = cls.env['sale.order'].create({
             'partner_id': cls.partner.id,
             'website_id': cls.website.id,
@@ -88,10 +82,7 @@ class WebsiteSaleCommon(ProductCommon, DeliveryCommon):
         })
 
         # Publish tests products
-        (
-            cls.product
-            + cls.service_product
-        ).website_published = True
+        (cls.product + cls.service_product).website_published = True
         cls.pricelist.website_id = cls.website
 
         cls.country_be = cls.quick_ref('base.be')
@@ -107,17 +98,10 @@ class WebsiteSaleCommon(ProductCommon, DeliveryCommon):
             'email': 'admin@yourcompany.example.com',
         }
 
-    def _create_so(self, **values):
-        default_values = {
-            'partner_id': self.partner.id,
-            'website_id': self.website.id,
-            'order_line': [
-                Command.create({
-                    'product_id': self.product.id,
-                }),
-            ],
-        }
-        return self.env['sale.order'].create(dict(default_values, **values))
+    @classmethod
+    def _create_so(cls, **values):
+        values.setdefault('website_id', cls.website.id)
+        return super()._create_so(**values)
 
     @classmethod
     def _prepare_carrier(cls, product, website_published=True, **values):

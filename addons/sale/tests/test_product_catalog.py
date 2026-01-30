@@ -13,6 +13,8 @@ class TestProductCatalog(HttpCase, SaleCommon):
     def setUpClass(cls):
         super().setUpClass()
 
+        cls.empty_order = cls._create_so(order_line=[])
+
         cls.res_model = cls.empty_order._name
         cls.res_id = cls.empty_order.id
         cls.base_url = cls.base_url()
@@ -173,12 +175,13 @@ class TestProductCatalog(HttpCase, SaleCommon):
         )
 
     def test_update(self):
-        self.assertFalse(self.empty_order.order_line)
+        order = self.empty_order
+        self.assertFalse(order.order_line)
 
         # Add product to order
         product = self.service_product
         update_data = self.request_update_order_line_info(product=product)
-        sol = self.empty_order.order_line
+        sol = order.order_line
         self.assertEqual(sol.product_id, product)
         self.assertEqual(sol.product_uom_qty, 1.0)
         self.assertEqual(update_data, sol.price_unit)
