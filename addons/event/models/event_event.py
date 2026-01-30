@@ -763,6 +763,9 @@ class EventEvent(models.Model):
             cal_event.add('dtend').value = event.date_end.astimezone(pytz.timezone(event.date_tz))
             cal_event.add('summary').value = event.name
             cal_event.add('description').value = event._get_external_description()
+            xalt = cal_event.add('x-alt-desc')
+            xalt.value = f'<div style="white-space: pre-wrap;"><a href="{event.event_register_url}">{event.name}</a></div><div>{event.description}</div>'
+            xalt.params['FMTTYPE'] = ['text/html']
             if event.address_id:
                 cal_event.add('location').value = event.address_inline
 
