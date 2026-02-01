@@ -14,14 +14,6 @@ class ProductProduct(models.Model):
     variant_ribbon_id = fields.Many2one(string="Variant Ribbon", comodel_name='product.ribbon')
     website_id = fields.Many2one(related='product_tmpl_id.website_id', readonly=False)
 
-    image_variant_1920 = fields.Image(
-        string="Variant Image",
-        max_width=1920,
-        max_height=1920,
-        compute='_compute_image_variant_1920',
-        store=True,
-        readonly=True,
-    )
     product_variant_image_ids = fields.Many2many(
         'product.image',
         string="Extra Variant Images",
@@ -60,19 +52,17 @@ class ProductProduct(models.Model):
 
     #=== COMPUTE METHODS ===#
 
-    @api.depends(
-        'product_variant_image_ids',
-        'product_variant_image_ids.image_1920',
-        'product_variant_image_ids.sequence',
-    )
-    def _compute_image_variant_1920(self):
+    def _compute_image_1920(self):
         for product in self:
-            if product.product_variant_image_ids:
-                product.image_variant_1920 = (
-                    product.product_variant_image_ids.sorted('sequence')[0].image_1920
-                )
+            image = product.product_variant_image_ids.sorted('sequence')[:1]
+            if image and image.attribute_value_ids and image._is_applicable_to_variant(product):
+                new_image = image.image_1920
             else:
-                product.image_variant_1920 = False
+                new_image = product.image_variant_1920 or product.product_tmpl_id.image_1920
+
+            if product.image_1920 != new_image:
+                product.image_1920 = new_image
+                product._set_template_field('image_1920', 'image_variant_1920')
 
     def _get_base_unit_price(self, price):
         self.ensure_one()
@@ -243,6 +233,7 @@ class ProductProduct(models.Model):
 
         :rtype: list[str]
         """
+        # TODO
         self.ensure_one()
         return [
             self.env['website'].image_url(extra_image, 'image_1920')
@@ -258,7 +249,14 @@ class ProductProduct(models.Model):
                 ('product_id', 'in', self.ids),
                 ('order_id', 'any', [('website_id', '!=', False)]),
             ]).unlink()
-        return super().write(vals)
+
+        res = super().write(vals)
+
+        if 'product_variant_image_ids' in vals:
+            for product in self.product_tmpl_id.product_variant_ids:
+                if not product.product_variant_image_ids:
+                    product.image_variant_1920 = False
+        return res
 
     def _is_in_wishlist(self):
         if not self:
