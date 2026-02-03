@@ -261,7 +261,7 @@ class SaleOrder(models.Model):
         If an order only has services, unless the customer wants an invoice, their checkout can
         be sped up by allowing them to only provide their name, email and phone numbers.
         """
-        return not self.only_services
+        return True
 
     def _update_address(self, partner_id, fnames=None):
         if not fnames:
