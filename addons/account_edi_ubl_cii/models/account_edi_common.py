@@ -550,7 +550,8 @@ class AccountEdiCommon(models.AbstractModel):
                         invoice.message_main_attachment_id.name.endswith('.xml') and \
                         'pdf' not in invoice.message_main_attachment_id.mimetype and \
                         mimetype == 'application/pdf':
-                    invoice._message_set_main_attachment_id(attachment, force=True, filter_xml=False)
+                    invoice.message_main_attachment_id = False
+                    invoice._message_set_main_attachment_id(attachment, filter_xml=False)
                 attachments |= attachment
 
         return attachments
