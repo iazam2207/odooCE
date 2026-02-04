@@ -13,6 +13,7 @@ import {
     queryFirst,
     queryOne,
     queryRect,
+    resize,
     runAllTimers,
 } from "@odoo/hoot-dom";
 import { Component, useState, xml } from "@odoo/owl";
@@ -889,4 +890,28 @@ test("items are selected only when the mouse moves, not just on enter", async ()
     expect(".o-autocomplete--dropdown-item:nth-child(3) .dropdown-item").toHaveClass(
         "ui-state-active"
     );
+});
+
+test("do not attempt to scroll if element is null", async () => {
+    class Parent extends Component {
+        static template = xml`<AutoComplete value="''" sources="sources" />`;
+        static components = { AutoComplete };
+        static props = [];
+
+        sources = buildSources(() => [
+            item("one"),
+            item("two"),
+            item("three"),
+        ]);
+    }
+
+    await mountWithCleanup(Parent);
+    const input = queryFirst(`.o-autocomplete input`);
+    await contains(input).focus();
+    await contains(input).click();
+    await animationFrame();
+    await resize('body', { width: 600, height: 70 });
+    await animationFrame();
+    await contains(input).edit("t", { confirm: false });
+    await expect(animationFrame()).resolves.toBe(undefined);
 });
