@@ -1,11 +1,21 @@
 .control-buttons-modal {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(var(--grid-columns, 1), 1fr);
 
-    @include media-breakpoint-down(lg) {
-        grid-template-columns: repeat(2, 1fr);
+    @include media-breakpoint-up(sm) {
+        --grid-columns: 2;
     }
 
-    @include media-breakpoint-down(sm) {
-        grid-template-columns: 1fr;
+    @include media-breakpoint-up(lg) {
+        --grid-columns: 4;
+
+        .btn-lg {
+            min-width: 200px;
+            min-height: 195px;
+            
+            &.o_guests_button .o_guests_number {
+                width: 2rem;
+                line-height: 2rem;
+            }
+        }
     }
 }

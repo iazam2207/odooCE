@@ -129,8 +129,8 @@ export class ControlButtons extends Component {
     get buttonClass() {
         return this.props.showRemainingButtons
             ? this.ui.isSmall
-                ? "btn bg-100 btn-md py-2 text-start"
-                : "btn btn-secondary btn-lg py-5"
+                ? "btn bg-100 btn-md text-start"
+                : "btn btn-secondary btn-lg"
             : "btn btn-secondary btn-lg lh-lg";
     }
 
