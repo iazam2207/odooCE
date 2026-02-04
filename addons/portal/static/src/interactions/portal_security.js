@@ -67,6 +67,7 @@ export class PortalSecurity extends Interaction {
 
         this.services.dialog.add(InputConfirmationDialog, {
             title: _t("New API Key"),
+            titleClasses: "fs-4",
             body: renderToMarkup("portal.keydescription", {
                 // Remove `'Custom Date'` selection for portal user
                 duration_selection: duration.selection.filter((option) => option[0] !== "-1"),
@@ -166,7 +167,8 @@ export async function handleCheckIdentity(wrapped, ormService, dialogService) {
         return new Promise((resolve) => {
             ormService.write("res.users.identitycheck", [checkId], {auth_method: 'password'});
             dialogService.add(InputConfirmationDialog, {
-                title: _t("Security Control"),
+                title: _t("Identity Verification"),
+                titleClasses: "fs-4",
                 body: renderToMarkup("portal.identitycheck"),
                 confirmLabel: _t("Confirm Password"),
                 size: 'md',

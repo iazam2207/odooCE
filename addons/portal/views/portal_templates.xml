@@ -437,7 +437,7 @@
     </template>
 
     <template id="portal_my_security">
-        <t t-call="portal.portal_layout" additional_title.translate="Security" no_breadcrumbs="1"><div class="o_portal_security_body w-md-75 w-lg-50 pb-5">
+        <t t-call="portal.portal_layout" additional_title.translate="Security" no_breadcrumbs="1"><div class="o_portal_security_body w-lg-75 w-xxl-50 pb-5">
             <div class="alert alert-danger" role="alert" t-if="get_error(errors)">
                 <t t-out="errors"/>
             </div>

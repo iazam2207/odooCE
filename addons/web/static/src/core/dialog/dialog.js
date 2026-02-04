@@ -44,6 +44,7 @@ export class Dialog extends Component {
         },
         technical: { type: Boolean, optional: true },
         title: { type: String, optional: true },
+        titleClasses: { type: String, optional: true },
         modalRef: { type: Function, optional: true },
         slots: {
             type: Object,
@@ -65,6 +66,7 @@ export class Dialog extends Component {
         size: "lg",
         technical: true,
         title: "Odoo",
+        titleClasses: "fs-3",
         withBodyPadding: true,
     };
 
