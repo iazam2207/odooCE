@@ -235,23 +235,23 @@ class TestVariableResourceCalendar(TransactionCase):
 
     def test_dayofweek_compute(self):
         """Test that the dayofweek is correctly computed based on the date"""
-        self.calendar.attendance_ids = [(5, 0, 0), (0, 0, {
+        attendance = self.env['resource.calendar.attendance'].create({
+            'calendar_id': self.calendar.id,
             'date': date(1, 1, 5),  # This is a Friday
             'hour_from': 8,
             'hour_to': 17,
-        })]
-        attendance = self.calendar.attendance_ids[0]
+        })
         self.assertEqual(attendance.dayofweek, '4', "Attendance on Friday should have dayofweek 4")
 
         attendance.date = date(1, 1, 3)  # This is a Wednesday
         self.assertEqual(attendance.dayofweek, '2', "Attendance on Wednesday should have dayofweek 2")
 
-        self.calendar.attendance_ids = [(5, 0, 0), (0, 0, {
+        attendance = self.env['resource.calendar.attendance'].create({
+            'calendar_id': self.calendar.id,
             'dayofweek': '1',
             'hour_from': 8,
             'hour_to': 17,
-        })]
-        attendance = self.calendar.attendance_ids[0]
+        })
         self.assertEqual(attendance.dayofweek, '1', "Attendance with no date should keep the manually set dayofweek")
 
         attendance.date = date(1, 1, 2)  # This is a Tuesday
