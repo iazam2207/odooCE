@@ -104,7 +104,7 @@ class HrLeave(models.Model):
                 else:
                     leave.l10n_fr_date_to_changed = False
 
-    def _get_durations(self, check_work_entry_type=True, resource_calendar=None):
+    def _get_durations(self, check_work_entry_type=True, resource_calendar=None, additional_domain=[]):
         """
         In french time off laws, if an employee has a part time contract, when taking time off
         before one of his off day (compared to the company's calendar) it should also count the time
@@ -115,7 +115,7 @@ class HrLeave(models.Model):
         """
         if not resource_calendar:
             fr_leaves = self.filtered(lambda leave: leave._l10n_fr_leave_applies())
-            duration_by_leave_id = super(HrLeave, self - fr_leaves)._get_durations(resource_calendar=resource_calendar)
+            duration_by_leave_id = super(HrLeave, self - fr_leaves)._get_durations(resource_calendar=resource_calendar, additional_domain=additional_domain)
             fr_leaves_by_company = fr_leaves.grouped('company_id')
             if fr_leaves:
                 public_holidays = self.env['resource.calendar.leaves'].search([
@@ -140,7 +140,7 @@ class HrLeave(models.Model):
                         current += relativedelta(days=1)
                 for leave in leaves:
                     if leave.work_entry_type_request_unit == 'half_day':
-                        duration_by_leave_id.update(leave._get_durations(resource_calendar=company_cal))
+                        duration_by_leave_id.update(leave._get_durations(resource_calendar=company_cal, additional_domain=additional_domain))
                         continue
                     # Extend the end date to next working day
                     date_start = leave.date_from
@@ -161,10 +161,10 @@ class HrLeave(models.Model):
                         if company_cal._works_on_date(current):
                             legal_days += 1.0
                         current += relativedelta(days=1)
-                    standard_duration = super()._get_durations(resource_calendar=resource_calendar)
+                    standard_duration = super()._get_durations(resource_calendar=resource_calendar, additional_domain=additional_domain)
                     _, hours = standard_duration.get(leave.id, (0.0, 0.0))
 
                     duration_by_leave_id[leave.id] = (legal_days, hours)
 
             return duration_by_leave_id
-        return super()._get_durations(resource_calendar=resource_calendar)
+        return super()._get_durations(resource_calendar=resource_calendar, additional_domain=additional_domain)
