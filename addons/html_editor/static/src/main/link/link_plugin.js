@@ -169,6 +169,7 @@ export class LinkPlugin extends Plugin {
         "baseContainer",
         "feff",
         "delete",
+        "linkStyle",
     ];
     static defaultConfig = {
         allowStripDomain: true,
@@ -512,15 +513,7 @@ export class LinkPlugin extends Plugin {
         const selectionTextContent = selection?.textContent();
         const isImage = !!findInSelection(selection, "img");
 
-        const applyCallback = (
-            url,
-            label,
-            classes,
-            customStyle,
-            linkTarget,
-            attachmentId,
-            relValue
-        ) => {
+        const applyCallback = (url, label, classes, linkTarget, attachmentId, relValue) => {
             if (this.linkInDocument) {
                 if (url) {
                     this.linkInDocument.href = url;
@@ -542,11 +535,6 @@ export class LinkPlugin extends Plugin {
                         this.linkInDocument.className = classes;
                     } else {
                         this.linkInDocument.removeAttribute("class");
-                    }
-                    if (customStyle) {
-                        this.linkInDocument.setAttribute("style", customStyle);
-                    } else {
-                        this.linkInDocument.removeAttribute("style");
                     }
                     if (
                         this.linkInDocument.childElementCount == 0 &&
@@ -602,9 +590,6 @@ export class LinkPlugin extends Plugin {
                     if (classes) {
                         link.className = classes;
                     }
-                    if (customStyle) {
-                        link.setAttribute("style", customStyle);
-                    }
                     if (linkTarget) {
                         link.setAttribute("target", linkTarget);
                     }
@@ -624,6 +609,7 @@ export class LinkPlugin extends Plugin {
             linkElement,
             isImage: isImage,
             containerElement: closestElement(selection.anchorNode),
+            linkStylePlugin: this.dependencies.linkStyle,
             ignoreDOMMutations: this.dependencies.history.ignoreDOMMutations,
             onApply: (...args) => {
                 delete this._isNavigatingByMouse;
@@ -670,7 +656,7 @@ export class LinkPlugin extends Plugin {
             type: this.type || "",
             LinkPopoverState: this.LinkPopoverState,
             showReplaceTitleBanner: this.newlyInsertedLinks.has(linkElement),
-            allowCustomStyle: this.config.allowCustomStyle,
+            includeStyling: this.config.includeStylingInLinkPopover,
             allowTargetBlank: this.config.allowTargetBlank,
             allowStripDomain: this.config.allowStripDomain,
         };
@@ -709,16 +695,9 @@ export class LinkPlugin extends Plugin {
                     focusNode: link,
                     focusOffset: nodeSize(link),
                 });
-                const saveCustomStyle = link.getAttribute("style");
                 link.removeAttribute("style");
                 this.dependencies.color.removeAllColor();
-                if (
-                    saveCustomStyle &&
-                    this.config.allowCustomStyle &&
-                    link.className.includes("custom")
-                ) {
-                    link.setAttribute("style", saveCustomStyle);
-                }
+
                 // Remove the current link (linkInDocument) if it has no content
                 if (cleanZWChars(link.textContent) === "" && !link.querySelector("img")) {
                     const [anchorNode, anchorOffset] = rightPos(link);
