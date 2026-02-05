@@ -95,9 +95,11 @@ class ResourceCalendar(models.Model):
         for calendar in self.filtered("company_id"):
             calendar.full_time_required_hours = calendar.company_id.resource_calendar_id.hours_per_week
 
-    @api.depends('company_id')
+    @api.depends('company_id', 'schedule_type')
     def _compute_attendance_ids(self):
-        for calendar in self.filtered(lambda c: not c._origin or (c._origin.company_id != c.company_id and c.company_id)):
+        for calendar in self:
+            if not calendar._origin or (calendar._origin.company_id == calendar.company_id and calendar._origin.schedule_type == calendar.schedule_type):
+                continue
             company_calendar = calendar.company_id.resource_calendar_id
             if company_calendar and company_calendar.schedule_type == "fixed":
                 calendar.update({
@@ -172,13 +174,6 @@ class ResourceCalendar(models.Model):
                 calendar.attendance_ids.filtered(lambda a: a.date).unlink()
             else:
                 calendar.attendance_ids.filtered(lambda a: not a.date).unlink()
-            if not calendar.attendance_ids:
-                if (calendar.company_id
-                        and calendar.company_id.resource_calendar_id
-                        and calendar.schedule_type == calendar.company_id.resource_calendar_id.schedule_type):
-                    calendar.attendance_ids = self._get_default_attendance_ids(calendar.company_id)
-                elif calendar.schedule_type == "fixed":
-                    calendar.attendance_ids = self._get_default_attendance_ids()
 
     # --------------------------------------------------
     # Overrides
