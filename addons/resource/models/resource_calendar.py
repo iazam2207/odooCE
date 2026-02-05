@@ -10,7 +10,7 @@ from dateutil.relativedelta import relativedelta
 from dateutil.rrule import DAILY, rrule
 
 from odoo import api, fields, models
-from odoo.exceptions import ValidationError, UserError
+from odoo.exceptions import UserError
 from odoo.fields import Command, Domain
 from odoo.tools import float_compare, ormcache
 from odoo.tools.date_utils import float_to_time, localized, to_timezone
@@ -168,8 +168,11 @@ class ResourceCalendar(models.Model):
 
     def _inverse_schedule_type(self):
         for calendar in self:
-            if calendar._origin and calendar._origin.schedule_type != calendar.schedule_type:
-                calendar.attendance_ids.unlink()
+            if calendar.schedule_type == "fixed":
+                calendar.attendance_ids.filtered(lambda a: a.date).unlink()
+            else:
+                calendar.attendance_ids.filtered(lambda a: not a.date).unlink()
+            if not calendar.attendance_ids:
                 if (calendar.company_id
                         and calendar.company_id.resource_calendar_id
                         and calendar.schedule_type == calendar.company_id.resource_calendar_id.schedule_type):
