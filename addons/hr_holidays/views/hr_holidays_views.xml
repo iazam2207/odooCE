@@ -10,13 +10,13 @@
 
     <menuitem
         id="menu_hr_holidays_my_leaves"
-        name="My"
+        name="Personal"
         parent="menu_hr_holidays_root"
         sequence="1"/>
 
     <menuitem
         id="hr_leave_menu_new_request"
-        name="Time Offs"
+        name="Days Off"
         parent="menu_hr_holidays_my_leaves"
         action="hr_leave_action_new_request"
         sequence="1"/>
