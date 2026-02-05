@@ -168,27 +168,45 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
             })
 
     def _add_hr_extension_node(self, document_node):
-        tax_subtotals = document_node['cac:TaxTotal'][0]['cac:TaxSubtotal']
-        hr_tax_subtotals = []
+        """
+        This function constructs hrextac node from existing data within the document.
+        The structure mostly follows that of 'cac:TaxTotal' node of a UBL 2.1/BIS 3 document,
+        but requires additional data compared to the totals/subtotals nodes in UBL HR format.
+        To avoid making additional queries and possible desyncs, we calculate all the data
+        we need while assembling normal subtotals, then trim out the extra bits.
+        """
         cash_basis_line = False
-        for i in range(len(tax_subtotals)):
-            # Removing the HR-specific node from the normal subtotal where we calculate it
-            hr_tax_name = tax_subtotals[i]['cac:TaxCategory'][0].pop('cbc:Name')
-            cash_basis_flag = tax_subtotals[i]['cac:TaxCategory'][0].pop('hrextac:HRObracunPDVPoNaplati')  # Ensure pop() always runs
-            cash_basis_line = cash_basis_line or cash_basis_flag
-            new_item = {
-                'cbc:TaxableAmount': tax_subtotals[i]['cbc:TaxableAmount'],
-                'cbc:TaxAmount': tax_subtotals[i]['cbc:TaxAmount'],
-                'hrextac:HRTaxCategory': {
-                    'cbc:ID': tax_subtotals[i]['cac:TaxCategory'][0]['cbc:ID'],
-                    'cbc:Name': hr_tax_name,
-                    'cbc:Percent': tax_subtotals[i]['cac:TaxCategory'][0]['cbc:Percent'],
-                    'cbc:TaxExemptionReasonCode': tax_subtotals[i]['cac:TaxCategory'][0]['cbc:TaxExemptionReasonCode'],
-                    'cbc:TaxExemptionReason': tax_subtotals[i]['cac:TaxCategory'][0]['cbc:TaxExemptionReason'],
-                    'hrextac:HRTaxScheme': tax_subtotals[i]['cac:TaxCategory'][0]['cac:TaxScheme'] if hr_tax_name['_text'] != "HR:POVNAK" else {'_text': "OTH"},
-                }
-            }
-            hr_tax_subtotals.append(new_item)
+        tax_totals = document_node['cac:TaxTotal']
+        hr_tax_totals = []
+        for i_totals in range(len(tax_totals)):
+            tax_subtotals = tax_totals[i_totals]['cac:TaxSubtotal']
+            hr_tax_subtotals = []
+            for i_subtotals in range(len(tax_subtotals)):
+                tax_categories = tax_subtotals[i_subtotals]['cac:TaxCategory']
+                hr_tax_categories = []
+                for i_categories in range(len(tax_categories)):
+                    # Cash basis is document-wide, so we do not need to keep it for each category
+                    cash_basis_flag = tax_categories[i_categories].pop('hrextac:HRObracunPDVPoNaplati')  # Ensure pop() always runs
+                    cash_basis_line = cash_basis_line or cash_basis_flag
+                    # Removing the HR-specific node from the normal subtotal where we calculate it
+                    hr_tax_name = tax_categories[i_categories].pop('cbc:Name')
+                    hr_tax_categories.append({
+                        'cbc:ID': tax_categories[i_categories]['cbc:ID'],
+                        'cbc:Name': hr_tax_name,
+                        'cbc:Percent': tax_categories[i_categories]['cbc:Percent'],
+                        'cbc:TaxExemptionReasonCode': tax_categories[i_categories]['cbc:TaxExemptionReasonCode'],
+                        'cbc:TaxExemptionReason': tax_categories[i_categories]['cbc:TaxExemptionReason'],
+                        'hrextac:HRTaxScheme': tax_categories[i_categories]['cac:TaxScheme'] if hr_tax_name['_text'] != "HR:POVNAK" else {'_text': "OTH"},
+                    })
+                hr_tax_subtotals.append({
+                    'cbc:TaxableAmount': tax_subtotals[i_subtotals]['cbc:TaxableAmount'],
+                    'cbc:TaxAmount': tax_subtotals[i_subtotals]['cbc:TaxAmount'],
+                    'hrextac:HRTaxCategory': hr_tax_categories.copy(),
+                })
+            hr_tax_totals.append({
+                'cbc:TaxAmount': document_node['cac:TaxTotal'][i_totals]['cbc:TaxAmount'],
+                'hrextac:HRTaxSubtotal': hr_tax_subtotals.copy(),
+            })
         out_of_scope_node = {
             'currencyID': document_node['cac:LegalMonetaryTotal']['cbc:TaxExclusiveAmount'].get('currencyID'),
             '_text': '0.00'     # Currently unsupported, a HR-specific workaround can potentially be made
@@ -199,10 +217,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
                     'ext:ExtensionContent': {
                         'hrextac:HRFISK20Data': {
                             'hrextac:HRObracunPDVPoNaplati': cash_basis_line,
-                            'hrextac:HRTaxTotal': {
-                                'cbc:TaxAmount': document_node['cac:TaxTotal'][0]['cbc:TaxAmount'],
-                                'hrextac:HRTaxSubtotal': hr_tax_subtotals,
-                            },
+                            'hrextac:HRTaxTotal': hr_tax_totals,
                             'hrextac:HRLegalMonetaryTotal': {
                                 'cbc:TaxExclusiveAmount': document_node['cac:LegalMonetaryTotal']['cbc:TaxExclusiveAmount'],
                                 'hrextac:OutOfScopeOfVATAmount': out_of_scope_node,
@@ -214,10 +229,12 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         })
 
     def _add_invoice_line_item_nodes(self, line_node, vals):
+        """
+        HR-BR-25: Each item MUST have an item classification identifier from the Classification of Products
+        by Activities scheme: KPD (CPA) - listID "CG", except in the case of advance payment invoices.
+        """
         super()._add_invoice_line_item_nodes(line_node, vals)
         line = vals['base_line']['record']
-        # HR-BR-25: Each item MUST have an item classification identifier from the Classification of Products
-        # by Activities scheme: KPD (CPA) - listID "CG", except in the case of advance payment invoices.
         line_node['cac:Item'].update({
             'cac:CommodityClassification': {
                 'cbc:ItemClassificationCode': {
@@ -228,6 +245,7 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         })
 
     def _get_party_node(self, vals):
+        # To be updated for new GLN handling
         party_node = super()._get_party_node(vals)
         commercial_partner = vals['partner'].commercial_partner_id
         if commercial_partner.l10n_hr_personal_oib:
@@ -246,26 +264,30 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
         return party_node
 
     def _add_invoice_accounting_supplier_party_nodes(self, document_node, vals):
+        """
+        HR-BR-37: Invoice must contain HR-BT-4: Operator code in accordance with the Fiscalization Act.
+        HR-BR-9: Invoice must contain HR-BT-5: Operator OIB in accordance with the Fiscalization Act.
+        """
         super()._add_invoice_accounting_supplier_party_nodes(document_node, vals)
         invoice = vals['invoice']
-        # HR-BR-37: Invoice must contain HR-BT-4: Operator code in accordance with the Fiscalization Act.
-        # HR-BR-9: Invoice must contain HR-BT-5: Operator OIB in accordance with the Fiscalization Act.
         document_node['cac:AccountingSupplierParty'].update({
-                'cac:SellerContact': {
-                    'cbc:ID': {
-                        '_text': invoice.l10n_hr_operator_oib
-                    },
-                    'cbc:Name': {
-                        '_text': invoice.l10n_hr_operator_name
-                    }
+            'cac:SellerContact': {
+                'cbc:ID': {
+                    '_text': invoice.l10n_hr_operator_oib
+                },
+                'cbc:Name': {
+                    '_text': invoice.l10n_hr_operator_name
                 }
-            })
+            }
+        })
 
     def _get_tax_category_code(self, customer, supplier, tax):
-        # HR-BR-11: Each document-level expense (BG-21) that is not subject to VAT or is exempt from VAT must have
-        # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
-        #   Instead of determining what the elements should be from the invoice details, here we directly use
-        #   the data of the VAT expence category defined on the tax by the user
+        """
+        HR-BR-11: Each document-level expense (BG-21) that is not subject to VAT or is exempt from VAT must have
+        a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
+         -> Instead of determining what the elements should be from the invoice details, here we directly use
+            the data of the Croatian VAT expence category defined on the tax by the user
+        """
         hr_category = tax.l10n_hr_tax_category_id if tax else None
         if hr_category and tax.amount == 0:
             return hr_category.code_untdid
@@ -273,8 +295,10 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
             return super()._get_tax_category_code(customer, supplier, tax)
 
     def _get_tax_exemption_reason(self, customer, supplier, tax):
-        # HR-BR-11: Each document-level expense (BG-21) that is not subject to VAT or is exempt from VAT must have
-        # a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
+        """
+        HR-BR-11: Each document-level expense (BG-21) that is not subject to VAT or is exempt from VAT must have
+        a document-level expense VAT category code (HR-BT-6) from table HR-TB-2 HR VAT category codes
+        """
         res = super()._get_tax_exemption_reason(customer, supplier, tax)
         hr_category = tax.l10n_hr_tax_category_id if tax else None
         if hr_category:
@@ -282,76 +306,48 @@ class AccountEdiXmlUBLHR(models.AbstractModel):
                 'name': hr_category.name,
             })
             if tax.amount == 0:
-                tax_extension = 'ubl_cii_tax_exemption_reason_code' in tax._fields and tax.ubl_cii_tax_exemption_reason_code
                 # If account_edi_ubl_cii_tax_extension is installed and a value is specified, use that data, if not, override with HR data
+                tax_extension = 'ubl_cii_tax_exemption_reason_code' in tax._fields and tax.ubl_cii_tax_exemption_reason_code
                 if not tax_extension:
                     res.update({'tax_exemption_reason': hr_category.description})
         return res
 
     def _ubl_default_tax_category_grouping_key(self, base_line, tax_data, vals, currency):
-        # Override to include fields that are needed for HR
-        customer = vals['customer']
-        supplier = vals['supplier']
-        if tax_data and (
-            tax_data['tax'].amount_type != 'percent'
-            or self._ubl_is_recycling_contribution_tax(tax_data)
-        ):
+        res = super()._ubl_default_tax_category_grouping_key(base_line=base_line, tax_data=tax_data, vals=vals, currency=currency)
+        if tax_data and not res:
             return
         elif tax_data:
             tax = tax_data['tax']
-            return {
-                'tax_category_code': self._get_tax_category_code(customer.commercial_partner_id, supplier, tax),
-                **self._get_tax_exemption_reason(customer.commercial_partner_id, supplier, tax),
-                'percent': tax.amount,
-                'scheme_id': 'VAT',
-                'is_withholding': tax.amount < 0.0,
-                'currency': currency,
+            res.update({
                 'tax_exigibility': tax.tax_exigibility,
                 'invoice_legal_notes': tax.invoice_legal_notes,
-            }
+            })
+            return res
         else:
-            return {
-                'tax_category_code': self._get_tax_category_code(customer.commercial_partner_id, supplier, self.env['account.tax']),
-                **self._get_tax_exemption_reason(customer.commercial_partner_id, supplier, self.env['account.tax']),
-                'percent': 0.0,
-                'scheme_id': 'VAT',
-                'is_withholding': False,
-                'currency': currency,
+            res.update({
                 'tax_exigibility': False,
                 'invoice_legal_notes': False,
-            }
+            })
+            return res
 
     def _ubl_get_tax_category_node(self, vals, tax_category):
-        # Override the node 'cac:TaxCategory' in 'cac:SubTotal' to include fields that are needed for HR
-        return {
-            'cbc:ID': {'_text': tax_category['tax_category_code']},
+        res = super()._ubl_get_tax_category_node(vals=vals, tax_category=tax_category)
+        res.update({
             'cbc:Name': {'_text': tax_category.get('name')},
-            'cbc:Percent': {'_text': tax_category['percent']},
-            'cbc:TaxExemptionReasonCode': {'_text': tax_category.get('tax_exemption_reason_code')},
-            'cbc:TaxExemptionReason': {'_text': tax_category.get('tax_exemption_reason')},
-            'cac:TaxScheme': {
-                'cbc:ID': {'_text': tax_category['scheme_id']},
-            },
-            'hrextac:HRObracunPDVPoNaplati': {'_text': html2plaintext(tax_category['invoice_legal_notes'] or "Obračun po naplaćenoj naknadi")} if tax_category['tax_exigibility'] == 'on_payment' else None
-        }
+            'hrextac:HRObracunPDVPoNaplati': {
+                '_text': html2plaintext(tax_category['invoice_legal_notes'] or "Obračun po naplaćenoj naknadi")
+            } if tax_category['tax_exigibility'] == 'on_payment' else None
+        })
+        return res
 
     def _ubl_get_line_item_node_classified_tax_category_node(self, vals, tax_category):
-        # Override the node 'cac:ClassifiedTaxCategory' in 'cac:Item' to include fields that are needed for HR
-        return {
-            'cbc:ID': {'_text': tax_category['tax_category_code']},
+        res = super()._ubl_get_line_item_node_classified_tax_category_node(vals=vals, tax_category=tax_category)
+        res.update({
             'cbc:Name': {'_text': tax_category.get('name')},
-            'cbc:Percent': {'_text': tax_category['percent']},
             'cbc:TaxExemptionReasonCode': {'_text': tax_category.get('tax_exemption_reason_code')},
             'cbc:TaxExemptionReason': {'_text': tax_category.get('tax_exemption_reason')},
-            'cac:TaxScheme': {
-                'cbc:ID': {'_text': tax_category['scheme_id']},
-            }
-        }
-
-    def _add_document_line_tax_category_nodes(self, line_node, vals):
-        super()._add_document_line_tax_category_nodes(line_node, vals)
-        for item in line_node['cac:Item']['cac:ClassifiedTaxCategory']:
-            item.pop('hrextac:HRObracunPDVPoNaplati')
+        })
+        return res
 
     def _import_fill_invoice(self, invoice, tree, qty_factor):
         logs = super()._import_fill_invoice(invoice, tree, qty_factor)
