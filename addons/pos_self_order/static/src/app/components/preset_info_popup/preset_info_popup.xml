@@ -52,51 +52,37 @@
                         t-att-disabled="partnerIsSelected"/>
                 <p t-if="!checkPhoneFormat()" class="text-danger">Enter a valid phone number starting with the country code (e.g. +32)</p>
                 <t t-if="preset.needsPartner">
-                    <select class="partner-select form-select form-select-lg" t-model="state.countryId" t-att-disabled="partnerIsSelected">
-                        <option value="">
-                            Select a country
-                        </option>
-                        <t t-foreach="this.countries" t-as="country" t-key="country.id">
-                            <option t-att-value="country.id" t-esc="country.name" />
-                        </t>
-                    </select>
-                    <div class="d-flex gap-3">
-                        <input type="text"
-                            class="form-control form-control-lg w-75"
-                            placeholder="Street and Number"
-                            t-model="state.street"
-                            t-att-disabled="partnerIsSelected"/>
-                        <input
-                            type="text"
-                            class="form-control form-control-lg w-25"
-                            placeholder="Zip"
-                            t-model="state.zip"
-                            t-att-disabled="partnerIsSelected"/>
+                    <div t-if="state.addressInvalid" class="alert alert-danger">
+                        <t t-esc="state.addressErrorMessage" />
                     </div>
-                    <div class="d-flex gap-3">
-                        <t t-set="availableState" t-value="this.states" />
-                        <select t-if="availableState.length" class="partner-select form-select form-select-lg" t-model="state.stateId" t-att-disabled="partnerIsSelected">
-                            <option value="">
-                                Select a state
-                            </option>
-                            <t t-foreach="availableState" t-as="state" t-key="state.id">
-                                <option t-att-value="state.id" t-esc="state.name" />
-                            </t>
-                        </select>
-                        <input type="text"
-                            class="form-control form-control-lg"
-                            placeholder="City"
-                            t-model="state.city"
-                            t-att-disabled="partnerIsSelected"/>
+                    <div t-if="state.deliveryUnavailable" class="alert alert-danger d-flex align-items-center justify-content-between">
+                        <span>
+                            Delivery isn’t available for this address. You can still place your order using another method.
+                        </span>
+                        <button
+                            t-if="takeoutPreset"
+                            type="button"
+                            class="btn btn-light btn-sm"
+                            t-on-click="selectTakeoutPreset"
+                        >
+                            Takeout
+                        </button>
+                    </div>
+                    <div t-att-class="state.deliveryUnavailable ? 'border border-danger rounded p-2' : ''">
+                        <AddressAutoComplete t-key="state.addressAutoCompleteKey" t-props="addressAutoCompleteProps" />
                     </div>
                 </t>
             </div>
             <a
                 type="button"
                 t-on-click="() => this.setInformations()"
-                t-att-class="{'disabled': !this.validSelection}"
+                t-att-class="{'disabled': !this.validSelection || state.isSubmitting}"
                 class="btn btn-primary py-3 mt-4 mb-2">
-                    <t t-if="this.validSelection">
+                    <t t-if="state.isSubmitting">
+                        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true" />
+                        Validating...
+                    </t>
+                    <t t-elif="this.validSelection">
                         Continue
                     </t>
                     <t t-else="">

@@ -1,4 +1,5 @@
 from odoo import http, fields
+from odoo.addons.google_address_autocomplete.controllers.google_address_autocomplete import AutoCompleteController
 from odoo.fields import Domain
 from odoo.http import request
 from odoo.service.model import call_kw
@@ -8,6 +9,33 @@ from odoo.tools import consteq
 
 
 class PosSelfOrderController(http.Controller):
+    def _get_google_places_api_key(self):
+        return request.env['ir.config_parameter'].sudo().get_str('google_address_autocomplete.google_places_api_key') or None
+
+    @http.route('/pos-self-order/autocomplete/address', auth='public', type='jsonrpc', website=True)
+    def pos_autocomplete_address(self, access_token, partial_address, session_id=None):
+        self._verify_pos_config(access_token, check_active_session=False)
+        api_key = self._get_google_places_api_key()
+        if not api_key:
+            return {
+                'results': [],
+                'session_id': session_id,
+            }
+        return AutoCompleteController()._perform_place_search(partial_address, session_id=session_id, api_key=api_key)
+
+    @http.route('/pos-self-order/autocomplete/address_full', auth='public', type='jsonrpc', website=True)
+    def pos_autocomplete_address_full(self, access_token, address, session_id=None, google_place_id=None, **kwargs):
+        self._verify_pos_config(access_token, check_active_session=False)
+        api_key = self._get_google_places_api_key()
+        if not api_key:
+            return {'address': None}
+        return AutoCompleteController()._perform_complete_place_search(
+            address,
+            session_id=session_id,
+            google_place_id=google_place_id,
+            api_key=api_key,
+            **kwargs,
+        )
     @http.route("/pos-self-order/process-order/<device_type>/", auth="public", type="jsonrpc", website=True)
     def process_order(self, order, access_token, table_identifier, device_type):
         pos_config, table = self._verify_authorization(access_token, table_identifier, order)
@@ -155,31 +183,54 @@ class PosSelfOrderController(http.Controller):
             child.price_unit = total_price
 
     @http.route('/pos-self-order/validate-partner', auth='public', type='jsonrpc', website=True)
-    def validate_partner(self, access_token, name, phone, street, zip, city, country_id, state_id=None, partner_id=None, email=None):
+    def validate_partner(self, access_token, name, phone, street, zip, city, country_id, state_id=None, partner_id=None, email=None, preset_id=None):
         pos_config = self._verify_pos_config(access_token)
-        existing_partner = pos_config.env['res.partner'].sudo().browse(int(partner_id)) if partner_id else False
+        preset = pos_config.env['pos.preset'].browse(int(preset_id)) if preset_id else False
+        partner = pos_config.env['res.partner'].sudo().browse(int(partner_id)) if partner_id else False
 
-        if existing_partner and existing_partner.exists():
-            return {
-                'res.partner': self.env['res.partner']._load_pos_self_data_read(existing_partner, pos_config),
-            }
+        if not partner:
+            partner = request.env['res.partner'].sudo().create({
+                'name': name,
+                'email': email,
+                'phone': phone,
+                'street': street,
+                'zip': zip,
+                'city': city,
+                'country_id': country_id,
+                'state_id': state_id,
+                'company_id': pos_config.company_id.id,
+            })
 
-        state_id = pos_config.env['res.country.state'].browse(int(state_id)) if state_id else False
-        country_id = pos_config.env['res.country'].browse(int(country_id))
-        partner_sudo = request.env['res.partner'].sudo().create({
-            'name': name,
-            'email': email,
-            'phone': phone,
-            'street': street,
-            'zip': zip,
-            'city': city,
-            'country_id': country_id.id,
-            'state_id': state_id.id if state_id else False,
-            'company_id': pos_config.company_id.id,
-        })
+        if preset and preset.service_at == 'delivery':
+            if not partner.partner_latitude or not partner.partner_longitude:
+                return {
+                    'address_invalid': True,
+                    'message': self.env._("We couldn't locate this address. Please enter a complete address with a street number."),
+                }
+
+            delivery_check = self._check_delivery_address_for_partner(preset, partner)
+            if not self._check_delivery_address_for_partner(preset, partner).get('accepted'):
+                return {'delivery_check': delivery_check}
 
         return {
-            'res.partner': self.env['res.partner']._load_pos_self_data_read(partner_sudo, pos_config),
+            'res.partner': self.env['res.partner']._load_pos_self_data_read(partner, pos_config),
+        }
+
+    def _check_delivery_address_for_partner(self, preset, partner):
+        partner.geo_localize()
+        if not partner.partner_latitude or not partner.partner_longitude:
+            return {
+                'accepted': False,
+                'distance_km': None,
+                'message': self.env._("We couldn't locate this address. Please enter a complete address with a street number."),
+            }
+        distance_km = partner._calculate_partner_distance(preset.delivery_from_partner_id)
+        max_distance_km = preset.delivery_max_distance_km or 0
+        accepted = distance_km <= max_distance_km if max_distance_km else True
+        return {
+            'accepted': accepted,
+            'distance_km': round(distance_km, 3),
+            **({ 'message': "Delivery isn’t available for this address" } if not accepted else {})
         }
 
     @http.route('/pos-self-order/remove-order', auth='public', type='jsonrpc', website=True)
