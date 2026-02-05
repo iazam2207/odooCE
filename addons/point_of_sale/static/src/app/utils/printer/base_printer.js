@@ -9,8 +9,61 @@ export class BasePrinter {
         this.setup(...arguments);
     }
 
-    setup() {
+    setup({ printer }) {
         this.receiptQueue = [];
+        this.paperSize = printer.paper_size;
+    }
+
+    get STYLE_MAPPING() {
+        const defaults = { fontSize: 22 };
+        return {
+            58: { ...defaults, maxWidth: 360 },
+            80: { ...defaults, maxWidth: 512 },
+        };
+    }
+
+    createReceiptStyle({ maxWidth, fontSize }) {
+        const style = document.createElement("style");
+        style.id = "printer-receipt-style";
+
+        const LINE_HEIGHT_RATIO = 1.4;
+
+        const getFontRules = (multiplier) => {
+            const size = fontSize * multiplier;
+            const height = size * LINE_HEIGHT_RATIO;
+            return `
+                font-size: ${size}px !important;
+                line-height: ${height}px !important;
+            `;
+        };
+
+        const cssRules = `
+            .pos-receipt-print,
+            .pos-receipt-print#pos-receipt {
+                width: ${maxWidth}px !important;
+            }
+            .pos-receipt-print {
+                font-size: ${fontSize}px !important;
+            }
+            .pos-receipt-print img {
+                max-width: 100% !important;
+            }
+            .pos-receipt-print#pos-receipt .text-small {
+                ${getFontRules(0.8)}
+            }
+            .pos-receipt-print#pos-receipt .text-normal {
+                ${getFontRules(1.0)}
+            }
+            .pos-receipt-print#pos-receipt .text-large {
+                ${getFontRules(1.2)}
+            }
+            .pos-receipt-print#pos-receipt .text-insane {
+                ${getFontRules(2.2)}
+            }
+        `;
+
+        style.innerHTML = cssRules;
+        return style;
     }
 
     /**
@@ -25,8 +78,18 @@ export class BasePrinter {
             this.receiptQueue.push(receipt);
         }
         let image, printResult;
+
         while (this.receiptQueue.length > 0) {
             receipt = this.receiptQueue.shift();
+
+            receipt.querySelector("#printer-receipt-style")?.remove();
+
+            const styleSettings = this.STYLE_MAPPING[this.paperSize];
+            const newStyle = this.createReceiptStyle(styleSettings);
+
+            const container = receipt.querySelector("head") || receipt;
+            container.appendChild(newStyle);
+
             image = this.processCanvas(
                 await htmlToCanvas(receipt, { addClass: "pos-receipt-print" })
             );
