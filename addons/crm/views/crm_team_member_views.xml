@@ -21,15 +21,14 @@
         <field name="arch" type="xml">
             <field name="active" position="after">
                 <field name="assignment_enabled"/>
-                <field name="assignment_max_enabled"/>
                 <field name="assignment_max"/>
             </field>
             <xpath expr="//main" position="after">
-                <div class="o_member_assignment" invisible="assignment_max == 0">
+                <div class="o_member_assignment" invisible="assignment_rules == 'opt-out'">
                     <field name="lead_month_count" widget="gauge"
                         options="{'max_field': 'assignment_max'}"
-                        invisible="not assignment_max_enabled"/>
-                    <div invisible="assignment_max_enabled" >
+                        invisible="assignment_rules == 'limited'"/>
+                    <div invisible="assignment_rules != 'limited'" >
                         <span class="fw-bold mb-2 small text-center text-muted">Leads (30 days)</span>
                         <field name="lead_month_count"/>
                     </div>
@@ -47,12 +46,12 @@
                 <notebook>
                     <page string="Lead Assignment" name="lead_assign">
                         <group>
-                            <label for="assignment_max" class="o_form_label text-nowrap text-900" string="Limit number of assigned leads"/>
+                            <label for="assignment_rules" class="o_form_label text-nowrap text-900"/>
                             <span>
-                                <field name="assignment_max_enabled" class="oe_inline" widget="boolean_toggle" nolabel="1"/>
-                                <span invisible="not assignment_max_enabled" class="ms-1">
-                                    <field name="assignment_max" class="oe_inline o_field_highlight o_input_6ch"/>
-                                    <span> per 30 days </span>
+                                <field name="assignment_rules" class="oe_inline o_field_highlight o_input_17ch" nolabel="1"/>
+                                <span invisible="assignment_rules != 'limited'" class="ms-1">
+                                    <field name="assignment_max" class="oe_inline o_field_highlight o_input_4ch"/>
+                                    <span> leads per 30 days </span>
                                     <span invisible="lead_month_count == 0">
                                         (<field name="lead_month_count" class="oe_inline"/> assigned)
                                     </span>
@@ -60,10 +59,10 @@
                             </span>
                             <field name="assignment_domain_preferred" string="Give priority if" widget="domain"
                                 options="{'model': 'crm.lead', 'foldable': True}"
-                                invisible="assignment_max_enabled and assignment_max == 0"/>
+                                invisible="assignment_rules == 'opt-out'"/>
                             <field name="assignment_domain" string="Only assign if" widget="domain"
                                 options="{'model': 'crm.lead', 'foldable': True}"
-                                invisible="assignment_max_enabled and assignment_max == 0"/>
+                                invisible="assignment_rules == 'opt-out'"/>
                         </group>
                     </page>
                 </notebook>
