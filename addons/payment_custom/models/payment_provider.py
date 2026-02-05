@@ -46,12 +46,8 @@ class PaymentProvider(models.Model):
         """ Recompute the pending message to include the existing bank accounts. """
         account_payment_module = self.env['ir.module.module']._get('account_payment')
         if account_payment_module.state == 'installed':
-            for provider in self.filtered(lambda p: p.custom_mode == 'wire_transfer'):
-                company_id = provider.company_id.id
-                accounts = self.env['account.journal'].search([
-                    *self.env['account.journal']._check_company_domain(company_id),
-                    ('type', '=', 'bank'),
-                ]).bank_account_id
+            for provider in self:
+                accounts = provider._get_pending_msg_accounts()
                 account_names = "".join(f"<li><pre>{account.display_name}</pre></li>" for account in accounts)
                 provider.pending_msg = f'<div>' \
                     f'<h5>{_("Please use the following transfer details")}</h5>' \
@@ -60,6 +56,19 @@ class PaymentProvider(models.Model):
                     f'<ul>{account_names}</ul>'\
                     f'<p><br></p>' \
                     f'</div>'
+
+    # === BUSINESS METHODS === #
+
+    def _get_pending_msg_accounts(self):
+        """Get bank accounts for wire transfer."""
+        if self.custom_mode == 'wire_transfer':
+            return (
+                self.env['account.journal'].search([
+                    *self.env['account.journal']._check_company_domain(self.company_id.id),
+                    ('type', '=', 'bank'),
+                ]).bank_account_id
+            )
+        return self.env['res.partner.bank']
 
     # === SETUP METHODS === #
 
