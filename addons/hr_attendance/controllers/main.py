@@ -83,6 +83,9 @@ class HrAttendance(http.Controller):
             # Auto log out will prevent users from forgetting to log out of their session
             # before leaving the kiosk mode open to the public. This is a prevention security
             # measure.
+            company = request.env['res.company'].browse(company_id)
+            if not company.attendance_using_kiosk:
+                return request.not_found()
             if self.has_password():
                 logout(request.session, keep_db=True)
             return request.redirect(request.env['res.company'].browse(company_id).attendance_kiosk_url)
@@ -162,7 +165,7 @@ class HrAttendance(http.Controller):
     @http.route(["/hr_attendance/<token>"], type='http', auth='public', website=True, sitemap=True)
     def open_kiosk_mode(self, token, from_trial_mode=False):
         company = self._get_company(token)
-        if not company:
+        if not company or not company.attendance_using_kiosk:
             return request.not_found()
         else:
             department_list = [
