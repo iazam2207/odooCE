@@ -207,26 +207,11 @@ class AccountAccruedOrdersWizard(models.TransientModel):
                             price_diff_account = product.categ_id.property_price_difference_account_id
                         if price_diff_account:
                             qty_to_invoice = order_line.qty_received_at_date - order_line.qty_invoiced_at_date
-                            accrual_date = fields.Date.from_string(self.env.context.get('accrual_entry_date', self.date))
                             diff_label = _('%(order)s - %(order_line)s; price difference for %(product)s',
                                 order=order.name,
                                 order_line=_ellipsis(order_line.name, 20),
                                 product=product.display_name
                             )
-                            # # Price diff. for already invoiced compute.
-                            # if qty_to_invoice < 0:  # Has quantity to bill.
-                            #     account_moves = order_line.invoice_lines.move_id.filtered(lambda am: am.date <= accrual_date)
-                            #     diff_account_vals = account_moves._stock_account_prepare_anglo_saxon_in_lines_vals()
-                            #     for vals in diff_account_vals:
-                            #         price_diff_values.append(_get_aml_vals(
-                            #             order,
-                            #             vals['balance'],
-                            #             vals['amount_currency'] if 'amount_currency' in vals else vals['balance'],
-                            #             vals['account_id'],
-                            #             diff_label,
-                            #             vals['analytic_distribution']
-                            #         ))
-                            # Price diff. for to invoice compute.
                             unit_price_diff = order_line.product_id.standard_price - order_line.price_unit
                             price_diff = qty_to_invoice * unit_price_diff
                             if not float_is_zero(price_diff, precision_rounding=order_line.currency_id.rounding):
