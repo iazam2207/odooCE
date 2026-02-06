@@ -193,8 +193,23 @@ class ResourceCalendar(models.Model):
             calender = calendar_ids.filtered(lambda m: m.work_time_rate > value)
         return [('id', 'in', calender.ids)]
 
+    def is_calendar_referenced(self):
+        self.ensure_one()
+        relations = self.env['ir.model.fields'].search([
+            ('ttype', '=', 'many2one'),
+            ('model', 'not ilike', 'resource.calendar'),
+            ('relation', '=', self._name)
+        ])
+        for field in relations:
+            if not field.model_id.abstract:
+                count = self.env[field.model].sudo().search_count([(field.name, '=', self.id)], limit=1)
+                if count > 0: return True
+        return False
+
     def _inverse_schedule_type(self):
         for calendar in self:
+            if not calendar.id:
+                continue
             if calendar.schedule_type == "fixed":
                 calendar.attendance_ids.filtered(lambda a: a.date).unlink()
             else:
@@ -784,25 +799,17 @@ class ResourceCalendar(models.Model):
             })
         return result
 
-    def copy_from(self, option, date_from, date_to, copy_type=False, force=False):
+    def copy_from(self, date_from, date_to, force=False):
         self.ensure_one()
         date_from = fields.Date.from_string(date_from)
         date_to = fields.Date.from_string(date_to)
-        assert option in ['WEEK', 'MONTH']
-        if option == 'MONTH':
-            assert copy_type in ['WEEKDAY', 'DATE']
         assert self.schedule_type == 'variable'
         week_start = int(self.env["res.lang"]._lang_get(self.env.user.lang).week_start) - 1
-        if option == 'WEEK':
-            source_start = date_from - timedelta(days=(date_from.weekday() - week_start) % 7)
-            target_start = date_to - timedelta(days=(date_to.weekday() - week_start) % 7)
-            source_end = source_start + timedelta(days=6)
-            target_end = target_start + timedelta(days=6)
-        else:  # option == 'MONTH'
-            source_start = date_from.replace(day=1)
-            target_start = date_to.replace(day=1)
-            source_end = (source_start + relativedelta(months=1)) - timedelta(days=1)
-            target_end = (target_start + relativedelta(months=1)) - timedelta(days=1)
+
+        source_start = date_from - timedelta(days=(date_from.weekday() - week_start) % 7)
+        target_start = date_to - timedelta(days=(date_to.weekday() - week_start) % 7)
+        source_end = source_start + timedelta(days=6)
+        target_end = target_start + timedelta(days=6)
 
         source_attendances = self.attendance_ids.filtered(lambda att: att.date and source_start <= att.date <= source_end)
         target_attendances = self.attendance_ids.filtered(lambda att: att.date and target_start <= att.date <= target_end)
@@ -812,14 +819,7 @@ class ResourceCalendar(models.Model):
 
         vals_list = []
         for source_date, attendances in source_attendances.grouped('date').items():
-            if option == 'WEEK':
-                target_date = source_date + timedelta(days=(target_start - source_start).days)
-            else:  # option == 'MONTH'
-                offset = ((source_start.weekday() - week_start) % 7 - (target_start.weekday() - week_start) % 7) * (copy_type == 'WEEKDAY')
-                if not (0 < source_date.day + offset <= target_end.day):
-                    continue
-                target_date = target_start.replace(day=source_date.day + offset)
-
+            target_date = source_date + timedelta(days=(target_start - source_start).days)
             for att in attendances:
                 vals_list.append({
                     **att._copy_attendance_vals(),

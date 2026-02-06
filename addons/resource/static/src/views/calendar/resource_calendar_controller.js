@@ -11,7 +11,6 @@ import {
 import { _t } from "@web/core/l10n/translation";
 import { useService } from "@web/core/utils/hooks";
 import { ConfirmationDialog } from "@web/core/confirmation_dialog/confirmation_dialog";
-import { CopyDialog } from "./copy_dialog/copy_dialog";
 
 export class ResourceCalendarController extends CalendarController {
     static template = "resource.ResourceCalendarController";
@@ -37,7 +36,7 @@ export class ResourceCalendarController extends CalendarController {
         const lastPeriods = [];
         if (this.model.scale === "week") {
             for (let i = 1; i <= 5; i++) {
-                const newDate = nextStart.minus({ weeks: i });
+                const newDate = nextStart.minus({weeks: i});
                 const start = getStartOfLocalWeek(newDate);
                 const end = getEndOfLocalWeek(newDate);
                 lastPeriods.push({
@@ -50,45 +49,28 @@ export class ResourceCalendarController extends CalendarController {
                     }),
                 });
             }
-        } else if (this.model.scale === "month") {
-            for (let i = 1; i <= 5; i++) {
-                const newDate = nextStart.minus({ months: i });
-                lastPeriods.push({
-                    date: newDate,
-                    string: _t("%(month)s %(year)s", {
-                        month: newDate.toFormat("MMMM"),
-                        year: newDate.year,
-                    }),
-                });
-            }
         }
         return lastPeriods;
     }
 
-    async _copyFrom(option, sourceDate, targetDate, copy_type) {
+    async _copyFrom(sourceDate, targetDate) {
         const res = await this.orm.call("resource.calendar", "copy_from", [
             [this.props.context.default_calendar_id],
-            option,
             serializeDate(sourceDate),
             serializeDate(targetDate),
-            copy_type,
         ]);
         if (!res) {
             this.dialogService.add(ConfirmationDialog, {
                 title: _t("Conflict"),
                 body: _t(
-                    "The target %(scale)s is not empty. Continuing will permanently erase the current schedules for this period." +
-                        "\nDo you want to proceed?",
-                    { scale: option === "WEEK" ? _t("week") : _t("month") }
-                ),
+                    "The target week is not empty. Continuing will permanently erase the current schedules for this period." +
+                        "\nDo you want to proceed?"),
                 confirmLabel: _t("Proceed"),
                 confirm: async () => {
                     await this.orm.call("resource.calendar", "copy_from", [
                         [this.props.context.default_calendar_id],
-                        option,
                         serializeDate(sourceDate),
                         serializeDate(targetDate),
-                        copy_type,
                         true,
                     ]);
                     return this.model.load();
@@ -102,13 +84,6 @@ export class ResourceCalendarController extends CalendarController {
     }
 
     async onCopyFrom(date) {
-        if (this.model.scale === "month") {
-            this.dialogService.add(CopyDialog, {
-                copyMethod: this._copyFrom.bind(this, "MONTH", date, this.model.visibleRange.start),
-            });
-        }
-        if (this.model.scale === "week") {
-            await this._copyFrom("WEEK", date, this.model.visibleRange.start);
-        }
+        await this._copyFrom(date, this.model.visibleRange.start);
     }
 }
