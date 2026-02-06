@@ -1,7 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from odoo import api, models
-from odoo.fields import Domain
 
 
 class ResourceCalendar(models.Model):
@@ -15,11 +14,4 @@ class ResourceCalendar(models.Model):
 
     def _get_global_attendances(self):
         global_attendances = super()._get_global_attendances()
-        return global_attendances.sudo().filtered_domain(
-            Domain.OR(
-                [
-                    Domain('work_entry_type_id', '=', False),
-                    Domain('work_entry_type_id.category', '=', 'working_time'),
-                ],
-            ),
-        )
+        return global_attendances.filtered(lambda att: not att.sudo().work_entry_type_id or att.sudo().work_entry_type_id.category == 'working_time')

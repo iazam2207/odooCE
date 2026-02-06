@@ -684,6 +684,7 @@ class HrEmployee(models.Model):
                     'hour_to': max(attendance['hour_to'], 12) if day_period == 'afternoon' else 12,
                 })
                 attendances.append(attendance)
+
         else:
             attendances = init_attendances
 

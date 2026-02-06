@@ -54,7 +54,7 @@ class ResourceCalendar(models.Model):
     active = fields.Boolean("Active", default=True,
                             help="If the active field is set to false, it will allow you to hide the Working Time without removing it.")
     attendance_ids = fields.One2many(
-        'resource.calendar.attendance', 'calendar_id',
+        'resource.calendar.attendance', 'calendar_id', 'Working Time',
         compute='_compute_attendance_ids', store=True, readonly=False, copy=True)
     company_id = fields.Many2one(
         'res.company', 'Company', domain=lambda self: [('id', 'in', self.env.companies.ids)],
@@ -72,6 +72,7 @@ class ResourceCalendar(models.Model):
         compute='_compute_global_leave_ids', store=True, readonly=False,
         domain=[('resource_id', '=', False)], copy=True,
     )
+    days_per_week = fields.Float("Days per Week", compute="_compute_days_per_week", store=True)
     hours_per_day = fields.Float("Average Hour per Day", store=True, compute="_compute_hours_per_day", digits=(2, 2), readonly=False,
         help="Average hours per day a resource is supposed to work with this calendar.")
     hours_per_week = fields.Float(
@@ -89,6 +90,16 @@ class ResourceCalendar(models.Model):
     # --------------------------------------------------
     # Compute Methods
     # --------------------------------------------------
+
+    @api.constrains('attendance_ids', 'attendance_ids.date')
+    def _check_attendance_ids_type(self):
+        for calendar in self:
+            fixed_attendances = calendar.attendance_ids.filtered(lambda a: not a.date)
+            variable_attendances = calendar.attendance_ids.filtered(lambda a: a.date)
+            if calendar.schedule_type == 'fixed' and variable_attendances:
+                raise UserError(self.env._("You cannot add date specific attendances on a fixed schedule type calendar."))
+            if calendar.schedule_type == 'variable' and fixed_attendances:
+                raise UserError(self.env._("You cannot add weekday based attendances on a variable schedule type calendar."))
 
     @api.depends('hours_per_week', 'company_id.resource_calendar_id.hours_per_week')
     def _compute_full_time_required_hours(self):
@@ -115,18 +126,32 @@ class ResourceCalendar(models.Model):
                     (0, 0, leave._copy_leave_vals()) for leave in calendar.company_id.resource_calendar_id.global_leave_ids],
             })
 
-    @api.depends('attendance_ids', 'attendance_ids.hour_from', 'attendance_ids.hour_to')
+    @api.depends('attendance_ids', 'attendance_ids.date')
+    def _compute_days_per_week(self):
+        for calendar in self:
+            attendances = calendar._get_global_attendances()
+            if calendar.schedule_type == 'variable' and attendances:
+                days_per_week = len(set(attendances.mapped('date'))) / len({(att.date.toordinal() - 1) // 7 for att in attendances})
+            else:
+                days_per_week = len(set(attendances.mapped('dayofweek')))
+            calendar.days_per_week = float_round(days_per_week, precision_digits=2)
+
+    @api.depends('hours_per_week', 'days_per_week')
     def _compute_hours_per_day(self):
         """ Compute the average hours per day.
             Cannot directly depend on hours_per_week because of rounding issues. """
         for calendar in self:
-            calendar.hours_per_day = float_round(calendar._get_hours_per_day(), precision_digits=2)
+            calendar.hours_per_day = float_round(calendar.hours_per_week / calendar.days_per_week if calendar.days_per_week else 0.0, precision_digits=2)
 
-    @api.depends('attendance_ids', 'attendance_ids.hour_from', 'attendance_ids.hour_to')
+    @api.depends('attendance_ids', 'attendance_ids.date', 'attendance_ids.duration_hours')
     def _compute_hours_per_week(self):
         """ Compute the average hours per week """
         for calendar in self:
-            calendar.hours_per_week = float_round(calendar._get_hours_per_week(), precision_digits=2)
+            attendances = calendar._get_global_attendances()
+            hour_count = sum(attendance.duration_hours for attendance in attendances)
+            if calendar.schedule_type == 'variable' and attendances:
+                hour_count /= len({(att.date.toordinal() - 1) // 7 for att in attendances})
+            calendar.hours_per_week = float_round(hour_count, precision_digits=2)
 
     def _compute_work_resources_count(self):
         resources_per_calendar = dict(self.env['resource.resource']._read_group(
@@ -199,21 +224,13 @@ class ResourceCalendar(models.Model):
 
         domain = Domain.AND([
             Domain(domain or Domain.TRUE),
-            Domain('calendar_id', '=', self.id),
             Domain('display_type', '=', False),
         ])
 
-        attendances = self.env['resource.calendar.attendance'].search(domain)
+        attendances = self.attendance_ids.filtered_domain(domain)
         duration_based_attendances = attendances.filtered('duration_based')
-        all_duration_based_attendances = attendances.calendar_id.attendance_ids.filtered('duration_based')
-        # Resource specific attendances
-        # Calendar attendances per day of the week
-        attendances_per_day = defaultdict(lambda: self.env['resource.calendar.attendance'])
-        for attendance in attendances:
-            if attendance.date:
-                attendances_per_day[attendance.date] |= attendance
-            else:
-                attendances_per_day[int(attendance.dayofweek)] |= attendance
+        all_duration_based_attendances = self.attendance_ids.filtered('duration_based')
+        attendances_per_day = self._get_working_hours(start_dt, end_dt, domain=domain)
 
         start = start_dt.astimezone(UTC)
         end = end_dt.astimezone(UTC)
@@ -229,10 +246,7 @@ class ResourceCalendar(models.Model):
         days = rrule(DAILY, start.date(), until=end.date())
         base_result = []
         for day in days:
-            if self.schedule_type == 'variable':
-                attendances = attendances_per_day[day.date()]
-            else:
-                attendances = attendances_per_day[day.weekday()]
+            attendances = attendances_per_day[day.date()]
 
             # If all attendance lines are duration based, compute correct intervals
             if all(att.duration_based for att in attendances):
@@ -555,35 +569,6 @@ class ResourceCalendar(models.Model):
         )
         return interval_dt(work_intervals[0]) if work_intervals else None
 
-    def _get_days_per_week(self):
-        # If the employee didn't work a full day, it is still counted, i.e. 19h / week (M/T/W(half day)) -> 3 days
-        self.ensure_one()
-        attendances = self._get_global_attendances()
-        if self.schedule_type == 'variable' and attendances:
-            return len(set(attendances.mapped('date'))) / len({(att.date.toordinal() - 1) // 7 for att in attendances})
-        return len(set(attendances.mapped('dayofweek')))
-
-    def _get_hours_per_week(self):
-        """ Calculate the average hours worked per week. """
-        self.ensure_one()
-        hour_count = 0.0
-        attendances = self._get_global_attendances()
-        for attendance in attendances:
-            if attendance.duration_based:
-                hour_count += attendance.duration_hours
-            else:
-                hour_count += attendance.hour_to - attendance.hour_from
-
-        if self.schedule_type == 'variable' and attendances:
-            hour_count /= len({(att.date.isocalendar().year, att.date.isocalendar().week) for att in attendances})
-        return hour_count
-
-    def _get_hours_per_day(self):
-        """ Calculate the average hours worked per workday. """
-        hour_per_week = self._get_hours_per_week()
-        number_of_days = self._get_days_per_week()
-        return hour_per_week / number_of_days if number_of_days else 0
-
     def _get_global_attendances(self):
         return self.attendance_ids.filtered(lambda attendance: not attendance.display_type
             and (attendance.date if self.schedule_type == 'variable' else not attendance.date))
@@ -779,9 +764,12 @@ class ResourceCalendar(models.Model):
         return sum(self._get_global_attendances()._get_attendances_on_date(date).mapped('duration_hours'))
 
     @ormcache('self.id', 'date_from', 'date_to', 'self.attendance_ids')
-    def _get_working_hours(self, date_from, date_to):
+    def _get_working_hours(self, date_from, date_to, domain=None):
         self.ensure_one()
         result = defaultdict(lambda: self.env['resource.calendar.attendance'])
+
+        if domain:
+            attendances = self.attendance_ids.filtered_domain(domain)
 
         if not (attendances := self._get_global_attendances()):
             return result

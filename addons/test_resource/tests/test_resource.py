@@ -101,7 +101,7 @@ class TestResource(TestResourceCommon):
                 'hour_from': 0,
                 'hour_to': 0,
             })
-        resource_hour = resource._get_hours_per_day()
+        resource_hour = resource.hours_per_day
         self.assertEqual(resource_hour, 0.0)
 
     def test_resource_without_calendar(self):

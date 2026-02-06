@@ -19,15 +19,18 @@ class ResourceCalendarAttendance(models.Model):
 
     def _compute_display_name(self):
         for attendance in self:
-            if attendance.duration_based:
-                attendance.display_name = self.env._("%(duration)s hours %(work_entry_type)s",
-                                                     duration=format_time(self.env, float_to_time(attendance.duration_hours), time_format="HH:mm"),
-                                                     work_entry_type=attendance.work_entry_type_id.display_name)
+            if not attendance.work_entry_type_id:
+                super()._compute_display_name()
             else:
-                attendance.display_name = self.env._("%(hour_from)s - %(hour_to)s %(work_entry_type)s",
-                                                     hour_from=format_time(self.env, float_to_time(attendance.hour_from), time_format="short"),
-                                                     hour_to=format_time(self.env, float_to_time(attendance.hour_to), time_format="short"),
-                                                     work_entry_type=attendance.work_entry_type_id.display_name)
+                if attendance.duration_based:
+                    attendance.display_name = self.env._("%(duration)s hours %(work_entry_type)s",
+                                                        duration=format_time(self.env, float_to_time(attendance.duration_hours), time_format="HH:mm"),
+                                                        work_entry_type=attendance.work_entry_type_id.display_name)
+                else:
+                    attendance.display_name = self.env._("%(hour_from)s - %(hour_to)s %(work_entry_type)s",
+                                                        hour_from=format_time(self.env, float_to_time(attendance.hour_from), time_format="short"),
+                                                        hour_to=format_time(self.env, float_to_time(attendance.hour_to), time_format="short"),
+                                                        work_entry_type=attendance.work_entry_type_id.display_name)
 
     def _copy_attendance_vals(self):
         res = super()._copy_attendance_vals()

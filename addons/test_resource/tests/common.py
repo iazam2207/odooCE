@@ -159,7 +159,5 @@ class TestResourceCommon(TransactionCase):
 
         cls.two_weeks_resource = cls._define_calendar_2_weeks(
             "Two weeks resource",
-            [
-
-            ],
+            [],
         )
