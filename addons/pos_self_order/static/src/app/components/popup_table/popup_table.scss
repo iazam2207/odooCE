@@ -3,6 +3,16 @@
     animation: popupAnimation 0.2s ease-in-out forwards;
 }
 
+.select_popup_preset_info .o-autocomplete {
+  width: 100%;
+}
+
+.select_popup_preset_info .o-autocomplete--input {
+  @extend .form-control;
+  @extend .form-control-lg;
+  width: 100%;
+}
+
 @keyframes popupAnimation {
     0% {
       bottom: -40vh;

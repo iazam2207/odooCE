@@ -1,4 +1,5 @@
 import odoo.tests
+from unittest.mock import patch
 from odoo.addons.pos_self_order.tests.self_order_common_test import SelfOrderCommonTest
 
 
@@ -56,7 +57,34 @@ class TestSelfOrderPreset(SelfOrderCommonTest):
         self.pos_config.with_user(self.pos_user).open_ui()
         self.pos_config.current_session_id.set_opening_control(0, "")
         self_route = self.pos_config._get_self_order_route()
-        self.start_tour(self_route, "self_order_preset_delivery_tour")
+        with patch(
+            "odoo.addons.pos_self_order.controllers.orders.PosSelfOrderController._check_delivery_address_for_partner",
+            side_effect=[
+                {"accepted": True, "distance_km": 0.1},
+                {"accepted": False, "distance_km": 50},
+            ],
+        ), patch(
+            "odoo.addons.google_address_autocomplete.controllers.google_address_autocomplete.AutoCompleteController._perform_place_search",
+            return_value={
+                "results": [
+                    {
+                        "formatted_address": "Rue du Bronx 90, 9999 New York",
+                        "google_place_id": "test_place_id",
+                    }
+                ],
+                "session_id": "test_session",
+            },
+        ), patch(
+            "odoo.addons.google_address_autocomplete.controllers.google_address_autocomplete.AutoCompleteController._perform_complete_place_search",
+            return_value={
+                "formatted_street_number": "Rue du Bronx 90",
+                "zip": "9999",
+                "city": "New York",
+                "country": [self.env.ref("base.be").id, "Belgium"],
+                "state": False,
+            },
+        ):
+            self.start_tour(self_route, "self_order_preset_delivery_tour")
 
         last_order = self.env["pos.order"].search([], limit=1, order="id desc")
         self.assertEqual(last_order.partner_id.name, 'Dr Dre')

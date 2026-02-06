@@ -1,5 +1,7 @@
-from odoo import models, api, fields
+import math
 
+from odoo import models, api, fields
+from odoo.exceptions import ValidationError
 
 class PosPreset(models.Model):
     _inherit = "pos.preset"
@@ -11,12 +13,49 @@ class PosPreset(models.Model):
         default="counter",
         required=True,
     )
-    
+    delivery_from_partner_id = fields.Many2one(
+        comodel_name="res.partner",
+        string="Delivery From",
+        default=lambda self: self.env.company.partner_id,
+    )
+    delivery_max_distance_km = fields.Float(
+        string="Max Delivery Distance (km)",
+        default=10.0,
+        help="Maximum delivery distance in kilometers.",
+    )
+    delivery_product_id = fields.Many2one(
+        comodel_name="product.template",
+        string="Delivery Product",
+        default=lambda self: self.env.ref(
+            "pos_self_order.product_delivery_template", raise_if_not_found=False
+        ),
+        help="Product used for delivery fees in self order.",
+    )
+    delivery_product_price = fields.Float(
+        string="Delivery Price",
+        related="delivery_product_id.list_price",
+        readonly=False,
+    )
+    free_delivery_min_amount = fields.Float(
+        string="Free Delivery From",
+        help="Delivery is free when the order total reaches this amount.",
+    )
     mail_template_id = fields.Many2one(
         string="Email Confirmation",
         comodel_name='mail.template',
         domain="[('model', '=', 'pos.order')]",
     )
+
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'delivery_from_partner_id' in vals:
+            for preset in self:
+                if preset.delivery_from_partner_id:
+                    preset.delivery_from_partner_id.geo_localize()
+                    if not preset.delivery_from_partner_id.partner_latitude or not preset.delivery_from_partner_id.partner_longitude:
+                        raise ValidationError("The selected delivery address is not valid. Please choose another address.")
+        return res
 
     # will be overridden.
     @api.model
@@ -26,13 +65,13 @@ class PosPreset(models.Model):
     @api.model
     def _load_pos_self_data_fields(self, config):
         params = super()._load_pos_self_data_fields(config)
-        params.extend(['service_at', 'mail_template_id'])
+        params.extend(['service_at', 'mail_template_id', 'free_delivery_min_amount'])
         return params
     
     @api.model
     def _load_pos_data_fields(self, config):
         params = super()._load_pos_data_fields(config)
-        params.extend(['mail_template_id'])
+        params.extend(['mail_template_id', 'free_delivery_min_amount'])
         return params
 
     def _can_return_content(self, field_name=None, access_token=None):

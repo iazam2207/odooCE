@@ -208,6 +208,54 @@ export class SelfOrder extends Reactive {
         this.currentOrder.removeOrderline(line);
     }
 
+    async ensureDeliveryLine(serviceAt) {
+        const deliveryTemplate = this.models["product.template"].find(
+            (product) => product.default_code === "DELIVERY"
+        );
+        if (!deliveryTemplate || !this.currentOrder) {
+            return;
+        }
+        const existingLine = this.currentOrder.lines.find(
+            (line) => line.product_id.product_tmpl_id?.id === deliveryTemplate.id
+        );
+        if (existingLine) {
+            this.currentOrder.removeOrderline(existingLine);
+        }
+        if (serviceAt === "delivery") {
+            const newLine = this.models["pos.order.line"].create(
+                getOrderLineValues(
+                    this,
+                    deliveryTemplate,
+                    1,
+                    "",
+                    {},
+                    {},
+                    {}
+                )
+            );
+            const freeDeliveryMin = this.currentOrder?.preset_id?.free_delivery_min_amount || 0;
+            if (freeDeliveryMin > 0) {
+                const nonDeliveryLines = this.currentOrder.lines.filter(
+                    (line) => line.product_id.product_tmpl_id?.id !== deliveryTemplate.id
+                );
+                const totalData = this.currentOrder.getPriceWithOptions({
+                    lines: nonDeliveryLines,
+                });
+                const orderTotal = this.currency.round(
+                    totalData.taxDetails.total_amount_no_rounding
+                );
+                if (orderTotal >= freeDeliveryMin) {
+                    newLine.setUnitPrice(0);
+                }
+            }
+            newLine.full_product_name = constructFullProductName(
+                newLine,
+                this.models["product.template.attribute.value"].getAllBy("id"),
+                deliveryTemplate.product_variant_ids[0].name
+            );
+        }
+    }
+
     async syncPresetSlotAvaibility(preset) {
         try {
             const presetAvailabilities = await rpc(`/pos-self-order/get-slots`, {
@@ -275,6 +323,9 @@ export class SelfOrder extends Reactive {
         if (lineToMerge) {
             lineToMerge.setQuantity(lineToMerge.qty + newLine.qty);
             newLine.delete();
+        }
+        if (this.currentOrder?.preset_id?.service_at === "delivery") {
+            await this.ensureDeliveryLine("delivery");
         }
     }
     async confirmationPage(screen_mode, device, access_token) {
@@ -620,15 +671,15 @@ export class SelfOrder extends Reactive {
                         customer_note: changes["customer_note"],
                         attribute_value_ids: changes["attribute_value_ids"]
                             ? JSON.parse(changes["attribute_value_ids"]).map((a) => [
-                                  "link",
-                                  this.models["product.template.attribute.value"].get(a),
-                              ])
+                                "link",
+                                this.models["product.template.attribute.value"].get(a),
+                            ])
                             : [],
                         custom_attribute_value_ids: changes["custom_attribute_value_ids"]
                             ? JSON.parse(changes["custom_attribute_value_ids"]).map((a) => [
-                                  "link",
-                                  this.models["product.attribute.custom.value"].get(a),
-                              ])
+                                "link",
+                                this.models["product.attribute.custom.value"].get(a),
+                            ])
                             : [],
                     });
                 }
