@@ -892,3 +892,17 @@ test("18.5.10: ODOO.FILTER.VALUE to ODOO.FILTER.VALUE.V18 in cells", () => {
         `=ODOO.FILTER.VALUE.V18("MyFilter")+ODOO.FILTER.VALUE.V18("AnotherFilter")`
     );
 });
+
+test("19.2.1: List columns are converted as objects", () => {
+    const data = {
+        version: "19.1.2",
+        lists: {
+            1: {
+                name: "My List",
+                columns: ["foo", "bar"],
+            },
+        },
+    };
+    const migratedData = load(data);
+    expect(migratedData.lists["1"].columns).toEqual([{ name: "foo" }, { name: "bar" }]);
+});

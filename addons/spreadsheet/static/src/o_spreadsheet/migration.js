@@ -208,14 +208,10 @@ migrationStepRegistry.add("19.1.2", {
     },
 });
 
-migrationStepRegistry.add("19.2.10", {
+migrationStepRegistry.add("19.2.1", {
     migrate(data) {
         for (const list of Object.values(data.lists || {})) {
-            const columns = [];
-            for (const col of list.columns) {
-                columns.push({ name: col });
-            }
-            list.columns = columns;
+            list.columns = list.columns?.map((col) => ({ name: col })) || [];
         }
         renameFunctions(data, { "ODOO.LIST": "ODOO.LIST.VALUE" });
         return data;

@@ -259,7 +259,6 @@ export class ListDataSource extends OdooViewsDataSource {
             return this._loadError;
         }
         if (position >= this.maxPositionFetched) {
-            // only update if position < maxFetchablePosition
             this.increaseMaxPosition(position + 1);
             // A reload is needed because the asked position is not already loaded.
             this._triggerFetching();

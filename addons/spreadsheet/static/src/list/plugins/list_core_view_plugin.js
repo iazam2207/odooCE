@@ -410,12 +410,9 @@ export class ListCoreViewPlugin extends OdooCoreViewPlugin {
         if (rowCount === undefined) {
             rowCount = dataSource.recordsCount;
         }
-        // trick the computation of the max rowCount
-        // this.getters.getListCellValueAndFormat(listId, rowCount - 1, definition.columns[0].name);
 
         const valuesAndFormats = [];
         const numberRecordsToLoad = Math.min(dataSource.recordsCount, rowCount);
-        // for each field path found in the definition, get all values & formats
         for (const { name: fieldPath, hidden } of definition.columns) {
             if (hidden) {
                 continue;

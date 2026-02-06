@@ -166,7 +166,7 @@ export class ListCorePlugin extends OdooCorePlugin {
     }
 
     /**
-    //  * Retrieve the next available id for a new list
+     * Retrieve the next available id for a new list
      *
      * @returns {string} id
      */
