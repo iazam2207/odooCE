@@ -36,7 +36,7 @@ export class ListDataSource extends OdooViewsDataSource {
      * @param {Object} params
      * @param {ListMetaData} params.metaData
      * @param {ListSearchParams} params.searchParams
-     * @param {number} params.limit
+     * @param {number} params.limit //TODORAR  pretty sure lilmit is not used
      */
     constructor(services, params) {
         super(services, params);

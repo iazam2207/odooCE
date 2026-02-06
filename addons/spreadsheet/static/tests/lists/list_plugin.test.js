@@ -479,7 +479,7 @@ test("Can undo/redo a delete list", async function () {
     expect(B4.value).toBe("#ERROR");
 });
 
-test("can update a list ", async () => {
+test("can update a list", async () => {
     let spreadsheetLoaded = false;
     let isInitialUpdate = true;
     let isUndoUpdate = false;
@@ -505,19 +505,16 @@ test("can update a list ", async () => {
     const [listId] = model.getters.getListIds();
     spreadsheetLoaded = true;
     const listDef = model.getters.getListDefinition(listId);
+
     const newListDef = {
         name: "My Updated List",
-        metaData: {
-            resModel: listDef.model,
-            columns: listDef.columns,
-        },
-        searchParams: {
-            context: {},
-            orderBy: [{ name: "name", asc: false }],
-            domain: [["name", "in", ["hola"]]],
-        },
+        model: listDef.model,
         columns: listDef.columns,
+        context: {},
+        domain: [["name", "in", ["hola"]]],
+        orderBy: [{ name: "name", asc: false }],
     };
+
     model.dispatch("UPDATE_ODOO_LIST", {
         listId,
         list: newListDef,
@@ -525,15 +522,13 @@ test("can update a list ", async () => {
     await waitForDataLoaded(model);
     expect.verifySteps(["data-fetched"]);
     const updatedListDef = model.getters.getListDefinition(listId);
-    expect(updatedListDef).toEqual({
-        id: listId,
+    expect(updatedListDef).toMatchObject({
         name: newListDef.name,
-        model: newListDef.metaData.resModel,
-        actionXmlId: undefined,
-        columns: newListDef.metaData.columns,
+        model: newListDef.model,
+        columns: newListDef.columns,
         context: {},
-        domain: newListDef.searchParams.domain,
-        orderBy: newListDef.searchParams.orderBy,
+        domain: newListDef.domain,
+        orderBy: newListDef.orderBy,
     });
     isInitialUpdate = false;
     isUndoUpdate = true;
@@ -563,7 +558,7 @@ test("changing a column name does not trigger RPC", async () => {
     });
     const [listId] = model.getters.getListIds();
     spreadsheetLoaded = true;
-    const listDef = model.getters.getListModelDefinition(listId);
+    const listDef = model.getters.getListDefinition(listId);
     const columns = [...listDef.columns];
     columns[0] = { ...columns[0], name: "new_field_name" };
     model.dispatch("UPDATE_ODOO_LIST", {
@@ -588,7 +583,7 @@ test("changing a column visibility does not trigger RPC", async () => {
     });
     const [listId] = model.getters.getListIds();
     spreadsheetLoaded = true;
-    const listDef = model.getters.getListModelDefinition(listId);
+    const listDef = model.getters.getListDefinition(listId);
     const columns = [...listDef.columns];
     columns[0] = { ...columns[0], hidden: !columns[0].hidden };
     model.dispatch("UPDATE_ODOO_LIST", {
@@ -654,15 +649,12 @@ test("can edit list sorting", async () => {
         { name: "bar", asc: false },
         { name: "pognon", asc: true },
     ];
-    const listDefinition = model.getters.getListModelDefinition(listId);
+    const listDefinition = model.getters.getListDefinition(listId);
     model.dispatch("UPDATE_ODOO_LIST", {
         listId,
         list: {
             ...listDefinition,
-            searchParams: {
-                ...listDefinition.searchParams,
-                orderBy,
-            },
+            orderBy,
         },
     });
     await waitForDataLoaded(model);
@@ -709,15 +701,12 @@ test("edited list sorting is exported", async () => {
         { name: "foo", asc: true },
         { name: "bar", asc: false },
     ];
-    const listDefinition = model.getters.getListModelDefinition(listId);
+    const listDefinition = model.getters.getListDefinition(listId);
     model.dispatch("UPDATE_ODOO_LIST", {
         listId,
         list: {
             ...listDefinition,
-            searchParams: {
-                ...listDefinition.searchParams,
-                orderBy,
-            },
+            orderBy,
         },
     });
     expect(model.exportData().lists["1"].orderBy).toEqual(orderBy);
@@ -1154,10 +1143,9 @@ test("Can duplicate a list", async () => {
     const originalListDefinition = model.getters.getListDefinition(listId);
     const expectedDuplicatedDefinition = {
         ...originalListDefinition,
-        id: "2",
         name: `${originalListDefinition.name} (copy)`,
     };
-    expect(model.getters.getListDefinition(listIds[1])).toEqual(expectedDuplicatedDefinition);
+    expect(model.getters.getListDefinition(listIds[1])).toMatchObject(expectedDuplicatedDefinition);
 
     expect(model.getters.getListFieldMatching(listId, "42")).toEqual(matching);
     expect(model.getters.getListFieldMatching("2", "42")).toEqual(matching);
@@ -1239,15 +1227,12 @@ test("An error is displayed if the list has invalid model", async function () {
         },
     });
     const listId = model.getters.getListIds()[0];
-    const listDefinition = model.getters.getListModelDefinition(listId);
+    const listDefinition = model.getters.getListDefinition(listId);
     model.dispatch("UPDATE_ODOO_LIST", {
         listId,
         list: {
             ...listDefinition,
-            metaData: {
-                ...listDefinition.metaData,
-                resModel: "unknown",
-            },
+            model: "unknown",
         },
     });
     setCellContent(model, "A1", `=ODOO.LIST.VALUE(1,1,"foo")`);

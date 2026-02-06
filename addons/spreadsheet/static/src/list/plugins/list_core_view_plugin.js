@@ -76,7 +76,7 @@ export class ListCoreViewPlugin extends OdooCoreViewPlugin {
                 break;
             case "UPDATE_ODOO_LIST":
             case "UPDATE_ODOO_LIST_DOMAIN": {
-                const listDefinition = this.getters.getListModelDefinition(cmd.listId);
+                const listDefinition = this._getListModelDefinition(cmd.listId);
                 const dataSourceId = this._getListDataSourceId(cmd.listId);
                 this.lists[dataSourceId].onDefinitionChange(listDefinition);
                 this._addDomain(cmd.listId);
@@ -114,7 +114,7 @@ export class ListCoreViewPlugin extends OdooCoreViewPlugin {
                         continue;
                     }
 
-                    const listDefinition = this.getters.getListModelDefinition(cmd.listId);
+                    const listDefinition = this._getListModelDefinition(cmd.listId);
                     const dataSourceId = this._getListDataSourceId(cmd.listId);
                     this.lists[dataSourceId].onDefinitionChange(listDefinition);
                     this._addDomain(cmd.listId);
@@ -130,7 +130,7 @@ export class ListCoreViewPlugin extends OdooCoreViewPlugin {
 
     _setupListDataSource(listId, limit, definition) {
         const dataSourceId = this._getListDataSourceId(listId);
-        definition = definition || this.getters.getListModelDefinition(listId);
+        definition = definition || this._getListModelDefinition(listId);
         if (!(dataSourceId in this.lists)) {
             this.lists[dataSourceId] = new ListDataSource(this.custom, { ...definition, limit });
         }
@@ -234,6 +234,22 @@ export class ListCoreViewPlugin extends OdooCoreViewPlugin {
             default:
                 return undefined;
         }
+    }
+
+    _getListModelDefinition(id) {
+        const definition = this.getters.getListDefinition(id);
+        return {
+            metaData: {
+                resModel: definition.model,
+            },
+            searchParams: {
+                domain: definition.domain,
+                context: definition.context,
+                orderBy: definition.orderBy,
+            },
+            name: definition.name,
+            columns: definition.columns,
+        };
     }
 
     // -------------------------------------------------------------------------

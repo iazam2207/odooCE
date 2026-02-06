@@ -1,9 +1,8 @@
 import { CommandResult } from "../../o_spreadsheet/cancelled_reason";
 import { helpers } from "@odoo/o-spreadsheet";
-import { deepCopy } from "@web/core/utils/objects";
 import { OdooCorePlugin } from "@spreadsheet/plugins";
 
-const { getMaxObjectId, deepEquals } = helpers;
+const { getMaxObjectId, deepEquals, deepCopy } = helpers;
 
 /**
  * @typedef {Object} ListColumn
@@ -22,18 +21,12 @@ const { getMaxObjectId, deepEquals } = helpers;
  * @property {string} name Name of the list
  * @property {Array<string>} orderBy
  * @property {string} actionXmlId
- *
- * @typedef {Object} List
- * @property {string} id
- * @property {string} dataSourceId
- * @property {ListDefinition} definition
  */
 
 export class ListCorePlugin extends OdooCorePlugin {
     static getters = /** @type {const} */ ([
         "getListDisplayName",
         "getListDefinition",
-        "getListModelDefinition",
         "getListIds",
         "getListName",
         "getNextListId",
@@ -43,7 +36,7 @@ export class ListCorePlugin extends OdooCorePlugin {
         super(config);
 
         this.nextId = 1;
-        /** @type {Object.<string, List>} */
+        /** @type {Object.<string, ListDefinition>} */
         this.lists = {};
     }
 
@@ -82,7 +75,7 @@ export class ListCorePlugin extends OdooCorePlugin {
                 if (!(cmd.listId in this.lists)) {
                     return CommandResult.ListIdNotFound;
                 }
-                if (deepEquals(this.lists[cmd.listId].definition, cmd.list)) {
+                if (deepEquals(this.lists[cmd.listId], cmd.list)) {
                     return CommandResult.ListDefinitionUnchanged;
                 }
                 break;
@@ -105,13 +98,13 @@ export class ListCorePlugin extends OdooCorePlugin {
                 const { sheetId, col, row, definition, listId, linesNumber, mode } = cmd;
                 const anchor = [col, row];
                 this._addList(listId, definition);
-                const columns = this.lists[listId].definition.columns;
+                const columns = this.lists[listId].columns;
                 this._insertList(sheetId, anchor, listId, linesNumber, columns, mode);
                 break;
             }
             case "DUPLICATE_ODOO_LIST": {
                 const { listId, newListId, duplicatedListName } = cmd;
-                const duplicatedList = deepCopy(this.lists[listId].definition);
+                const duplicatedList = deepCopy(this.lists[listId]);
                 duplicatedList.name = duplicatedListName ?? duplicatedList.name + " (copy)";
                 this._addList(newListId, duplicatedList);
                 break;
@@ -123,7 +116,7 @@ export class ListCorePlugin extends OdooCorePlugin {
                 break;
             }
             case "RENAME_ODOO_LIST": {
-                this.history.update("lists", cmd.listId, "definition", "name", cmd.name);
+                this.history.update("lists", cmd.listId, "name", cmd.name);
                 break;
             }
             case "REMOVE_ODOO_LIST": {
@@ -133,18 +126,11 @@ export class ListCorePlugin extends OdooCorePlugin {
                 break;
             }
             case "UPDATE_ODOO_LIST_DOMAIN": {
-                this.history.update(
-                    "lists",
-                    cmd.listId,
-                    "definition",
-                    "searchParams",
-                    "domain",
-                    cmd.domain
-                );
+                this.history.update("lists", cmd.listId, "domain", cmd.domain);
                 break;
             }
             case "UPDATE_ODOO_LIST": {
-                this.history.update("lists", cmd.listId, "definition", cmd.list);
+                this.history.update("lists", cmd.listId, cmd.list);
                 break;
             }
         }
@@ -167,7 +153,7 @@ export class ListCorePlugin extends OdooCorePlugin {
      * @returns {string}
      */
     getListName(id) {
-        return this.lists[id].definition.name;
+        return this.lists[id].name;
     }
 
     /**
@@ -193,21 +179,7 @@ export class ListCorePlugin extends OdooCorePlugin {
      * @returns {ListDefinition}
      */
     getListDefinition(id) {
-        const def = this.lists[id].definition;
-        return {
-            columns: def.columns,
-            domain: def.searchParams.domain,
-            model: def.metaData.resModel,
-            context: { ...def.searchParams.context },
-            orderBy: [...def.searchParams.orderBy],
-            id,
-            name: def.name,
-            actionXmlId: def.actionXmlId,
-        };
-    }
-
-    getListModelDefinition(id) {
-        return this.lists[id].definition;
+        return this.lists[id];
     }
 
     /**
@@ -227,10 +199,7 @@ export class ListCorePlugin extends OdooCorePlugin {
 
     _addList(id, definition) {
         const lists = { ...this.lists };
-        lists[id] = {
-            id,
-            definition,
-        };
+        lists[id] = definition;
         this.history.update("lists", lists);
         this.history.update("nextId", parseInt(id, 10) + 1);
     }
@@ -343,20 +312,7 @@ export class ListCorePlugin extends OdooCorePlugin {
     import(data) {
         if (data.lists) {
             for (const [id, list] of Object.entries(data.lists)) {
-                const definition = {
-                    metaData: {
-                        resModel: list.model,
-                    },
-                    searchParams: {
-                        domain: list.domain,
-                        context: list.context,
-                        orderBy: list.orderBy,
-                    },
-                    actionXmlId: list.actionXmlId,
-                    name: list.name,
-                    columns: list.columns,
-                };
-                this._addList(id, definition);
+                this._addList(id, list);
             }
         }
         this.nextId = data.listNextId || getMaxObjectId(this.lists) + 1;
@@ -370,7 +326,6 @@ export class ListCorePlugin extends OdooCorePlugin {
         data.lists = {};
         for (const id in this.lists) {
             data.lists[id] = JSON.parse(JSON.stringify(this.getListDefinition(id)));
-            // data.lists[id].domain = new Domain(data.lists[id].domain).toJson();
         }
         data.listNextId = this.nextId;
     }
