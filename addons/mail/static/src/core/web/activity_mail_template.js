@@ -42,6 +42,7 @@ export class ActivityMailTemplate extends Component {
                 default_subtype_xmlid: "mail.mt_comment",
                 default_template_id: mailTemplate.id,
                 force_email: true,
+                should_update_subject: true,
             },
         };
         const thread = this.store["mail.thread"].insert({

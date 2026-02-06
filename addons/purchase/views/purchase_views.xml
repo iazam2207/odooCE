@@ -970,6 +970,7 @@ if isinstance(res, dict):
         <field name="target">new</field>
         <field name="context">{
             'default_composition_mode': 'mass_mail',
+            'should_update_subject': True,
         }</field>
         <field name="binding_model_id" ref="purchase.model_purchase_order"/>
         <field name="binding_view_types">list,kanban</field>

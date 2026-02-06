@@ -12,7 +12,27 @@
     @include media-breakpoint-down(sm) {
         width: 12em;
     }
+    
+    .o-mail-AttachmentImage {
+        object-fit: cover;
+        &.o-inMessage {
+            object-fit: contain;
+        }
+    }
 }
+
+// Chatter images should appear the same as when they are being uploaded
+.o-mail-Chatter {
+    .o-mail-AttachmentContainer {
+        width: 13em;
+        height: 10em;
+
+        .o-mail-AttachmentImage {
+            object-fit: cover;
+        }
+    }
+}
+
 
 .o-mail-AttachmentCard-image, .o-mail-Attachment-hover-image {
     width: 1.4em;

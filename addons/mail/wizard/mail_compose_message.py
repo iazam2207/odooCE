@@ -5,6 +5,9 @@ import ast
 import base64
 import datetime
 import json
+import lxml.html
+
+from markupsafe import Markup
 
 from odoo import _, api, fields, models, Command, tools
 from odoo.exceptions import UserError, ValidationError
@@ -90,6 +93,9 @@ class MailComposeMessage(models.TransientModel):
         'mail.template', 'Use template',
         domain="[('model', '=', model), '|', ('user_id','=', False), ('user_id', '=', uid)]"
     )
+    # this is used to store the "previous template" in the front-end for the purpose
+    # of making it accessible in _compute_partner_ids...
+    previous_template_id = fields.Many2one('mail.template', store=False)
     attachment_ids = fields.Many2many(
         'ir.attachment', 'mail_compose_message_ir_attachments_rel',
         'wizard_id', 'attachment_id', string='Attachments',
@@ -510,9 +516,20 @@ class MailComposeMessage(models.TransientModel):
 
         When not having a template, recipients may come from the parent in
         comment mode, to be sure to notify the same people. """
+        def _template_defines_recipients(template):
+            return bool(template and (template.email_cc or template.email_to or template.partner_to))
         for composer in self:
-            if (composer.template_id and composer.composition_mode == 'comment'
-                and not composer.composition_batch):
+            template = composer.template_id
+            # Use template in comment mode only if there are no partners yet or if the template specifies different ones
+            # as suggested recipients should normally not change and we don't want to re-add them every time
+            if (template and composer.composition_mode == 'comment'
+                and not composer.composition_batch
+                and (
+                    _template_defines_recipients(template)
+                    or _template_defines_recipients(composer.previous_template_id)
+                    or not composer.partner_ids
+                )
+            ):
                 res_ids = composer._evaluate_res_ids() or [0]
                 rendered_values = composer._generate_template_for_composer(
                     res_ids,
@@ -677,6 +694,16 @@ class MailComposeMessage(models.TransientModel):
             return super(MailComposeMessage, self.with_context(prefetch_fields=False))._compute_field_value(field)
         return super()._compute_field_value(field)
 
+    @api.onchange('template_id')
+    def _onchange_template_id(self):
+        """Update the previous_template_id in onchange so that it is only updated after computes.
+
+        This is an abuse of the framework to know what the "previous value in the UI" was.
+        Since the framework does not normally provide that information.
+        """
+        for composer in self:
+            composer.previous_template_id = composer.template_id
+
     # ------------------------------------------------------------
     # CRUD / ORM
     # ------------------------------------------------------------
@@ -808,7 +835,20 @@ class MailComposeMessage(models.TransientModel):
                     raise UserError(_("No recipient found."))
                 messages += message
             else:
-                messages += ActiveModel.browse(res_id).message_post(**post_values)
+                thread = ActiveModel.browse(res_id)
+                # update subject if coming from a view and the subject is not from a template
+                custom_subject = post_values.get('subject')
+                if (
+                    custom_subject
+                    and self.env.context.get('should_update_subject')
+                    and not self.composition_batch
+                    and isinstance(thread, self.env.registry['mail.thread.subject.custom'])
+                    and (
+                        not self.template_id.subject or custom_subject != self._get_value_from_template('subject')
+                    )
+                ):
+                    thread.try_update_custom_subject(custom_subject)
+                messages += thread.message_post(**post_values)
         return messages
 
     def _action_send_mail_mass_mail(self, res_ids, auto_commit=False):
@@ -885,7 +925,10 @@ class MailComposeMessage(models.TransientModel):
             'view_id': self.env.ref('mail.mail_compose_message_view_form_template_save').id,
             'name': _('Create a Mail Template'),
             'res_model': 'mail.compose.message',
-            'context': {'dialog_size': 'medium'},
+            'context': {
+                'dialog_size': 'medium',
+                'should_update_subject': True,
+            },
             'target': 'new',
             'res_id': self.id,
         }
@@ -896,9 +939,12 @@ class MailComposeMessage(models.TransientModel):
         if not self.model or not self.model in self.env:
             raise UserError(_('Template creation from composer requires a valid model.'))
         model_id = self.env['ir.model']._get_id(self.model)
+        template_body = self.body
+        if template_body:
+            template_body = self._remove_reply_container(template_body)
         values = {
             'name': self.template_name,
-            'body_html': self.body,
+            'body_html': template_body,
             'model_id': model_id,
             'use_default_to': True,
             'user_id': self.env.uid,
@@ -912,9 +958,27 @@ class MailComposeMessage(models.TransientModel):
                 attachments.write({'res_model': template._name, 'res_id': template.id})
                 template.attachment_ids = self.attachment_ids
 
-        # generate the saved template
-        self.write({'template_id': template.id})
+        # generate the saved template, but keep the original body
+        self.write({'template_id': template.id, 'body': self.body})
         return _reopen(self, self.id, self.model, context={**self.env.context, 'dialog_size': 'large'})
+
+    @api.model
+    def _remove_reply_container(self, body):
+        """Remove the quoted content that was hidden in the composer."""
+        body_is_markup = isinstance(body, Markup)
+        parsed_body_root = lxml.html.fragment_fromstring(self.body, create_parent='div')
+        quoted_elements = parsed_body_root.xpath("//*[hasclass('o_mail_reply_container')]")
+        for element in quoted_elements:
+            if element != parsed_body_root and (parent := element.getparent()) is not None:
+                parent.remove(element)
+        # if the input body was already a single node with no trailing string, avoid adding wrapper div
+        root_children = parsed_body_root.getchildren()
+        if len(root_children) == 1 and not root_children[0].tail:
+            parsed_body_root = root_children[0]
+        final_body = lxml.html.tostring(parsed_body_root, encoding='utf-8').decode(encoding='utf-8')
+        if body_is_markup:
+            return Markup(final_body)
+        return final_body
 
     def cancel_save_template(self):
         """ Restore old subject when canceling the 'save as template' action
@@ -1572,7 +1636,12 @@ class MailComposeMessage(models.TransientModel):
         ) or []
 
     def _set_value_from_template(self, template_fname, composer_fname=False):
-        """ Set composer value from its template counterpart. In monorecord
+        composer_fname = composer_fname or template_fname
+        self[composer_fname] = self._get_value_from_template(template_fname, composer_fname=composer_fname)
+        return self[composer_fname]
+
+    def _get_value_from_template(self, template_fname, composer_fname=False):
+        """ Get composer value from its template counterpart. In monorecord
         comment mode, we get directly the rendered value, giving the real
         value to the user. Otherwise we get the raw (unrendered) value from
         template, as it will be rendered at send time (for mass mail, whatever
@@ -1597,7 +1666,7 @@ class MailComposeMessage(models.TransientModel):
             if self.composition_mode == 'comment' and not self.composition_batch:
                 res_ids = self._evaluate_res_ids()
                 rendering_res_ids = res_ids or [0]
-                self[composer_fname] = self.template_id._generate_template(
+                return self.template_id._generate_template(
                     rendering_res_ids,
                     {template_fname},
                     # monorecord comment -> ok to use suggested recipients
@@ -1606,5 +1675,5 @@ class MailComposeMessage(models.TransientModel):
                     ),
                 )[rendering_res_ids[0]][template_fname]
             else:
-                self[composer_fname] = self.template_id[template_fname]
+                return self.template_id[template_fname]
         return self[composer_fname]

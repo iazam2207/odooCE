@@ -177,6 +177,7 @@ class WebsiteVisitor(models.Model):
         compose_form = self.env.ref('mail.email_compose_message_wizard_form', False)
         compose_ctx = dict(
             default_composition_mode='comment',
+            should_update_subject=True,
         )
         compose_ctx.update(**visitor_composer_ctx)
         return {

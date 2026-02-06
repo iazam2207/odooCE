@@ -32,7 +32,14 @@ SALE_ORDER_STATE = [
 
 class SaleOrder(models.Model):
     _name = 'sale.order'
-    _inherit = ['portal.mixin', 'product.catalog.mixin', 'mail.thread', 'mail.activity.mixin', 'utm.mixin', 'account.document.import.mixin']
+    _inherit = [
+        'account.document.import.mixin',
+        'mail.activity.mixin',
+        'mail.thread.subject.custom',
+        'portal.mixin',
+        'product.catalog.mixin',
+        'utm.mixin',
+    ]
     _description = "Sales Order"
     _order = 'date_order desc, id desc'
     _check_company_auto = True
@@ -1158,6 +1165,7 @@ class SaleOrder(models.Model):
             'email_notification_allow_footer': True,
             'hide_mail_template_management_options': True,
             'proforma': self.env.context.get('proforma', False),
+            'should_update_subject': True,
         }
 
         if len(self) > 1:

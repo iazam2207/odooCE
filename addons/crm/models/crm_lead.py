@@ -26,8 +26,6 @@ CRM_LEAD_FIELDS_TO_MERGE = [
     'campaign_id',
     'medium_id',
     'source_id',
-    # Mail mixin
-    'email_cc',
     # description
     'name',
     'user_id',
@@ -85,8 +83,9 @@ class CrmLead(models.Model):
     _name = 'crm.lead'
     _description = "Lead"
     _order = "priority desc, id desc"
-    _inherit = ['mail.thread.cc',
+    _inherit = [
                 'mail.thread.blacklist',
+                'mail.thread.subject.custom',
                 'mail.thread.phone',
                 'mail.activity.mixin',
                 'utm.mixin',
@@ -95,6 +94,7 @@ class CrmLead(models.Model):
                ]
     _primary_email = 'email_from'
     _check_company_auto = True
+    _mail_subject_field = 'mail_subject'
     _track_duration_field = 'stage_id'
 
     # Description

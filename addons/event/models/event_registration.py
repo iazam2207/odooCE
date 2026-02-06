@@ -331,6 +331,7 @@ class EventRegistration(models.Model):
             default_res_ids=self.ids,
             default_template_id=template.id if template else False,
             default_composition_mode='comment',
+            should_update_subject=True,
         )
         return {
             'name': _('Compose Email'),

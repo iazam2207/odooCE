@@ -591,6 +591,7 @@ class PurchaseOrder(models.Model):
             'force_email': True,
             'hide_mail_template_management_options': True,
             'mark_rfq_as_sent': True,
+            'should_update_subject': True,
         })
 
         # In the case of a RFQ or a PO, we want the "View..." button in line with the state of the
@@ -1143,6 +1144,7 @@ class PurchaseOrder(models.Model):
             'default_email_layout_xmlid': "mail.mail_notification_layout_with_responsible_signature",
             'force_email': True,
             'mark_rfq_as_sent': True,
+            'should_update_subject': True,
         })
         lang = self.env.context.get('lang')
         if {'default_template_id', 'default_model', 'default_res_id'} <= ctx.keys():
