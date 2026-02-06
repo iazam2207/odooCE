@@ -69,7 +69,6 @@ class TestAvatarCardTour(MailCommon, HttpCase):
                 {
                     "name": "Time Off multi company",
                     "code": "TOMULTI",
-                    "company_id": cls.company_2.id,
                     "count_as": "absence",
                     "requires_allocation": False,
                     'request_unit': 'day',
