@@ -75,7 +75,7 @@ export class PosPaymentProviderCards extends Component {
     }
 }
 
-// Selection, module_name, friendly name
+// Provider name, module_name, friendly name
 const providers = {
     terminal: [
         ["axepta_bnpp", "pos_iot_worldline", "Axepta BNP Paribas"],
@@ -92,7 +92,7 @@ const providers = {
         ["dpopay", "pos_dpopay", "DPO Pay"],
         ["mollie", "pos_mollie", "Mollie"],
     ],
-    external_qr: [["payconiq", "pos_payconiq", "Payconiq"]],
+    external_qr: [["bancontact_pay", "pos_bancontact_pay", "Bancontact Pay"]],
 };
 
 export const PosPaymentProviderCardsParams = {

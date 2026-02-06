@@ -513,6 +513,7 @@ export function closeQrPopup() {
 
 export function showQrPopup(opts) {
     return [
+        qrPopupIsNotShown(),
         {
             content: `open QR code popup from paymentline (opts: ${JSON.stringify(opts)})`,
             trigger: ` ${_getPaymentlineSelector(opts)} .paymentline_show_qr_code`,

@@ -124,7 +124,7 @@ export class PaymentMollie extends PaymentInterface {
         const amountDue = Math.abs(currentOrder.remainingDue);
         const matchedPaymentLine = orderToRefund.payment_ids.find(
             (line) =>
-                line.payment_method_id.use_payment_terminal === "mollie" && line.amount <= amountDue
+                line.payment_method_id.payment_provider === "mollie" && line.amount <= amountDue
         );
 
         return matchedPaymentLine?.transaction_id ?? null;
