@@ -540,7 +540,7 @@ class HrLeave(models.Model):
             else:
                 leave.work_entry_type_increases_duration = ''
 
-    def _get_durations(self, check_work_entry_type=True, resource_calendar=None, additional_domain=[]):
+    def _get_durations(self, check_work_entry_type=True, resource_calendar=None, additional_domain=None):
         """
         This method is factored out into a separate method from
         _compute_duration so it can be hooked and called without necessarily
