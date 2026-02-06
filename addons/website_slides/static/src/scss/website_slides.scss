@@ -49,7 +49,7 @@ $o-wslides-fs-side-width: 300px;
 
 .o_wslides_fs_main {
     @include o-position-absolute(0,0,0,0);
-    z-index: $zindex-website-header + 1;
+    // z-index: $zindex-website-header + 1;
     background-image: linear-gradient(120deg, $o-wslides-color-dark2, $o-wslides-color-dark3);
 
     .o_wslides_slide_fs_header {
