@@ -21,43 +21,30 @@ class SaleCommon(
         # Not defined in product common because only used in sale
         cls.group_discount_per_so_line = cls.quick_ref('sale.group_discount_per_so_line')
 
-        (cls.product + cls.service_product).write({
-            'taxes_id': [Command.clear()],
-        })
+        (cls.product + cls.service_product).write({'taxes_id': [Command.clear()]})
         cls._enable_pricelists()
-        cls.empty_order, cls.sale_order = cls.env['sale.order'].create([
+        cls.sale_order = cls.env['sale.order'].create([
             {
                 'partner_id': cls.partner.id,
-            }, {
-                'partner_id': cls.partner.id,
                 'order_line': [
-                    Command.create({
-                        'product_id': cls.product.id,
-                        'product_uom_qty': 5.0,
-                    }),
-                    Command.create({
-                        'product_id': cls.service_product.id,
-                        'product_uom_qty': 12.5,
-                    })
-                ]
-            },
+                    Command.create({'product_id': cls.product.id, 'product_uom_qty': 5.0}),
+                    Command.create({'product_id': cls.service_product.id, 'product_uom_qty': 12.5}),
+                ],
+            }
         ])
 
     @classmethod
     def _enable_discounts(cls):
         cls.env.user.group_ids += cls.group_discount_per_so_line
 
-    def _create_so(self, **values):
+    @classmethod
+    def _create_so(cls, **values):
         default_values = {
-            'partner_id': self.partner.id,
-            'order_line': [
-                Command.create({
-                    'product_id': self.product.id,
-                }),
-            ],
-            **values
+            'partner_id': cls.partner.id,
+            'order_line': [Command.create({'product_id': cls.product.id})],
+            **values,
         }
-        return self.env['sale.order'].create(default_values)
+        return cls.env['sale.order'].create(default_values)
 
 
 class TestSaleCommon(AccountTestInvoicingCommon):

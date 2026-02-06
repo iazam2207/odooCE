@@ -78,16 +78,15 @@ class TestSaleOrderCreditLimit(TestSaleCommon):
         self.partner_a.credit_limit = 1000.0
 
         # Create and confirm a SO to reach (but not exceed) partner_a's credit limit.
-        sale_order = self.empty_order
-        sale_order.write({
-            'order_line': [Command.create({
-                'name': self.company_data['product_order_no'].name,
-                'product_id': self.company_data['product_order_no'].id,
-                'product_uom_qty': 1,
-                'price_unit': 1000.0,
-                'tax_ids': False,
-            })]
-        })
+        sale_order = self._create_so(
+            order_line=[
+                Command.create({
+                    'product_id': self.company_data['product_order_no'].id,
+                    'price_unit': 1000.0,
+                    'tax_ids': False,
+                })
+            ]
+        )
 
         # Check that partner_a's credit and credit_to_invoice is 0.0.
         self.assertEqual(self.partner_a.credit, 0.0)
@@ -152,18 +151,17 @@ class TestSaleOrderCreditLimit(TestSaleCommon):
             'credit_to_invoice': 0.0,
         }])
 
-        order = self.empty_order
-        order.write({
-            'pricelist_id': self.buck_pricelist.id,
-            'order_line': [
+        order = self._create_so(
+            pricelist_id=self.buck_pricelist.id,
+            order_line=[
                 Command.create({
                     'product_id': self.company_data['product_order_no'].id,
                     'product_uom_qty': 1,
                     'price_unit': 45.0,
                     'tax_ids': False,
                 })
-            ]
-        })
+            ],
+        )
         self.assertEqual(order.amount_total / order.currency_rate, 22.5)
         self.assertEqual(order.partner_credit_warning, '')
 
@@ -215,13 +213,14 @@ class TestSaleOrderCreditLimit(TestSaleCommon):
         self.partner_a.credit_limit = 1000.0
 
         # Create and confirm a SO to reach (but not exceed) partner_a's credit limit.
-        sale_order = self.empty_order
-        sale_order.write({
-            'order_line': [Command.create({
-                'product_id': self.company_data['product_order_no'].id,
-                'price_unit': 1000.0,
-            })]
-        })
+        sale_order = self._create_so(
+            order_line=[
+                Command.create({
+                    'product_id': self.company_data['product_order_no'].id,
+                    'price_unit': 1000.0,
+                }),
+            ]
+        )
 
         # Check that partner_a's credit and credit_to_invoice is 0.0.
         self.assertRecordValues(self.partner_a, [{
@@ -278,13 +277,15 @@ class TestSaleOrderCreditLimit(TestSaleCommon):
         self.partner_a.credit_limit = 1000.0
 
         # Create 2 SOs
-        self.empty_order.write({
-            'order_line': [Command.create({
-                'product_id': self.company_data['product_order_no'].id,
-                'price_unit': 1000.0,
-            })]
-        })
-        sale_orders = self.empty_order + self.empty_order.copy()
+        order = self._create_so(
+            order_line=[
+                Command.create({
+                    'product_id': self.company_data['product_order_no'].id,
+                    'price_unit': 1000.0,
+                })
+            ]
+        )
+        sale_orders = order + order.copy()
 
         # Check that partner_a's credit and credit_to_invoice is 0.0.
         self.assertRecordValues(self.partner_a, [{
@@ -331,8 +332,7 @@ class TestSaleOrderCreditLimit(TestSaleCommon):
     @users('notaccountman')
     def test_credit_limit_access(self):
         """Ensure credit warning gets displayed without Accounting access."""
-        self.empty_order.user_id = self.env.user  # it's our order now
-        order = self.empty_order.with_env(self.env)
+        order = self._create_so(user_id=self.env.user, order_line=[])
 
         # Ensure we don't have access to accounting fields
         with self.assertRaises(AccessError, msg="We shouldn't have access to credit"):
@@ -370,12 +370,15 @@ class TestSaleOrderCreditLimit(TestSaleCommon):
         })
         invoice_partner = company_a.child_ids.filtered(lambda p: p.type == 'invoice')
 
-        order = self.empty_order
-        order.order_line = [Command.create({
-            'product_id': self.company_data['product_order_no'].id,
-            'price_unit': 600.0,
-            'tax_ids': False,
-        })]
+        order = self._create_so(
+            order_line=[
+                Command.create({
+                    'product_id': self.company_data['product_order_no'].id,
+                    'price_unit': 600.0,
+                    'tax_ids': False,
+                })
+            ]
+        )
         orders = order + order.copy({'partner_invoice_id': invoice_partner.id})
         orders.action_confirm()
 

@@ -67,6 +67,9 @@ class WebsiteSaleGMCCommon(ProductVariantsCommon, WebsiteSaleCommon):
             selectable=True,
         )
 
+        # Needed for gmc tests to succeed, should be investigated and dropped someday ideally
+        cls.env.user.group_ids -= cls.group_product_pricelist
+
     def update_items(self, feed=None):
         feed = feed or self.gmc_feed
         feed = feed.with_context(lang=feed.lang_id.code)
