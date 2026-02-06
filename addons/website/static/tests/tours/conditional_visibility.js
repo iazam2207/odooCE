@@ -52,6 +52,43 @@ function checkEyesIconAfterSave(footerIsHidden = true) {
     }
     return eyeIconChecks;
 }
+
+function checkInvisiblePanelOrder(expectedNames) {
+    const firstExpected = expectedNames[0];
+    return {
+        content: "Check the order in the Invisible Elements panel",
+        trigger: `.o_we_invisible_el_panel .o_we_invisible_entry:contains("${firstExpected}")`,
+        run: () => {
+            // Read only the direct panel entries (ignore the header and any nested elements)
+            const directPanelEntries = [
+                ...document.querySelectorAll(
+                    ".o_we_invisible_el_panel > .o_we_invisible_entry .o_title"
+                ),
+            ].map((entry) => entry.textContent.trim());
+            // Validate relative order of the expected entries (popup is hoisted first).
+            const indices = expectedNames.map((expectedName) =>
+                directPanelEntries.indexOf(expectedName)
+            );
+            // Check if any expected entries are missing from the panel
+            const missing = expectedNames.filter((_, idx) => indices[idx] < 0);
+            if (missing.length) {
+                console.error(
+                    `error Missing entries in Invisible Elements panel: ${missing.join(", ")}`
+                );
+            }
+            for (let i = 1; i < indices.length; i++) {
+                if (indices[i - 1] >= indices[i]) {
+                    console.error(
+                        `error Unexpected Invisible Elements order. Expected: ${expectedNames.join(
+                            " < "
+                        )}`
+                    );
+                }
+            }
+        },
+    };
+}
+
 registerWebsitePreviewTour(
     "conditional_visibility_1",
     {
@@ -196,10 +233,9 @@ registerWebsitePreviewTour(
             run: "click",
         },
         ...checkEyesIconAfterSave(),
-        {
-            content: "Check the order on the 'Invisible Elements' panel",
-            trigger: ".o_we_invisible_el_panel div:nth-child(3):contains('Banner')",
-        },
+        // Popups are relocated to the beginning of the page savable, so they
+        // appear before other snippets in the panel.
+        checkInvisiblePanelOrder(["Popup", "Banner", "Text - Image"]),
         {
             content: "Toggle the visibility of the Footer",
             trigger: ".o_we_invisible_el_panel .o_we_invisible_entry:contains('Footer')",
@@ -217,10 +253,7 @@ registerWebsitePreviewTour(
             run: "drag_and_drop :iframe #wrapwrap footer",
         },
         ...checkEyesIconAfterSave(false),
-        {
-            content: "Check the order on the 'Invisible Elements' panel",
-            trigger: ".o_we_invisible_el_panel div:nth-child(3):contains('Text - Image')",
-        },
+        checkInvisiblePanelOrder(["Popup", "Text - Image", "Banner"]),
     ]
 );
 
