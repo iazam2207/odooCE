@@ -16,7 +16,7 @@ export class ResourcePopover extends Component {
     static props = {
         close: Function,
         onReload: Function,
-        originalRecord: { type: Object },
+        originalRecord: { type: Object, optional: true },
         recordProps: { type: Object },
         archInfo: { type: Object },
         context: { type: Object },

@@ -71,7 +71,6 @@ export class ResourceCalendarCommonRenderer extends CalendarCommonRenderer {
                     default_hour_from: start.hour + start.minute / 60,
                     default_hour_to: end.hour + end.minute / 60,
                 },
-                onClose: () => this.fc.api.unselect(),
             },
             `o_cw_popover card o_calendar_color_0`
         );
@@ -86,7 +85,7 @@ export class ResourceCalendarCommonRenderer extends CalendarCommonRenderer {
 
     onDateClick(info) {
         const date = luxon.DateTime.fromJSDate(info.date);
-        info.view.calendar.select(date.toISO(), date.plus({ hours: 1 }).toISO());
+        info?.view?.calendar.select(date.toISO(), date.plus({ hours: 1 }).toISO());
     }
 
     convertRecordToEvent(record) {

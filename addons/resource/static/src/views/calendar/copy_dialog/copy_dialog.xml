@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <templates xml:space="preserve">
     <t t-name="resource.CopyDialog">
-        <Dialog size="'sm'" title.translate="'Copy Options'">
+        <Dialog size="'sm'" title.translate="Copy Options">
             <div class="d-flex gap-2">
                 Copy Type
                 <div role="radiogroup">
