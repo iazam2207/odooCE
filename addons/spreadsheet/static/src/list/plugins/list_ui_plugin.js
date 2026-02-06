@@ -26,8 +26,7 @@ export class ListUIPlugin extends OdooUIPlugin {
             }
             case "RE_INSERT_ODOO_LIST_WITH_TABLE": {
                 this.dispatch("RE_INSERT_ODOO_LIST", cmd);
-                const { sheetId, col, row, linesNumber, mode } = cmd;
-                const columns = this.getters.getListDefinition(cmd.listId).columns;
+                const { sheetId, col, row, linesNumber, mode, columns } = cmd;
                 this._addTable(sheetId, col, row, linesNumber, columns, mode);
                 break;
             }

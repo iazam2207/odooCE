@@ -110,6 +110,16 @@ export class ListCorePlugin extends OdooCorePlugin {
                 break;
             }
             case "RE_INSERT_ODOO_LIST": {
+                // TODORAR rajouter un test qui montre la réinsertion peut assigner des column
+                // string (aka, second argument d'une fonction ODO.LIST.VALUE") décorrelé de la definition
+                // faudra voir lundi, comment on garde les comportements;
+                // je pens equ'on devra écrire les strings dans la définition a l'insertion sinon on perd le protection contre
+                // les traduction qui cassent les dimensions de pivots
+                // mais si on fait ca, alors les vieilles update odoo list peut péter la définition de la list donc ca craint aussi.
+                // on pourrait aussi essayer de fixer les vieilles commandes update odoo list avec un repaircommand mais cette mecanique
+                // est super nulle car les révisions sont pas putain de versionnées donc on sait pas quand on doit agir. génial :ok:
+                // donc QUID?
+                // versionner les révisions peut aider
                 const { sheetId, col, row, listId, linesNumber, columns, mode } = cmd;
                 const anchor = [col, row];
                 this._insertList(sheetId, anchor, listId, linesNumber, columns, mode);
