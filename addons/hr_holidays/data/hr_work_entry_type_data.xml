@@ -77,7 +77,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -88,7 +87,6 @@
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
         <field name="icon_id" ref="hr_holidays.icon_17"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -99,7 +97,6 @@
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
         <field name="icon_id" ref="hr_holidays.icon_17"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -110,7 +107,6 @@
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
         <field name="icon_id" ref="hr_holidays.icon_17"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -119,7 +115,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -130,7 +125,6 @@
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
         <field name="icon_id" ref="hr_holidays.icon_26"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -141,7 +135,6 @@
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
         <field name="icon_id" ref="hr_holidays.icon_4"/>
-        <field name="company_id" eval="False"/>
         <field name="sequence">6</field>
         <field name="country_id" ref="base.be"/>
     </record>
@@ -152,7 +145,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -163,7 +155,6 @@
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
         <field name="icon_id" ref="hr_holidays.icon_14"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -172,7 +163,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" eval="ref('hr_holidays.mt_leave')"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -181,7 +171,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -190,7 +179,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -199,7 +187,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -210,7 +197,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.be"/>
     </record>
 
@@ -222,7 +208,6 @@
         <field name="leave_validation_type">no_validation</field>
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False"/>
         <field name="sequence">1</field>
         <field name="color">1</field>
         <field name="country_id" ref="base.ch"/>
@@ -235,7 +220,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="sequence">2</field>
-        <field name="company_id" eval="False"/>
         <field name="color">2</field>
         <field name="country_id" ref="base.ch"/>
     </record>
@@ -247,7 +231,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="sequence">3</field>
-        <field name="company_id" eval="False"/>
         <field name="color">3</field>
         <field name="country_id" ref="base.ch"/>
     </record>
@@ -259,7 +242,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="sequence">4</field>
-        <field name="company_id" eval="False"/>
         <field name="color">4</field>
         <field name="country_id" ref="base.ch"/>
     </record>
@@ -271,7 +253,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="sequence">4</field>
-        <field name="company_id" eval="False"/>
         <field name="color">5</field>
         <field name="country_id" ref="base.ch"/>
     </record>
@@ -283,7 +264,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="sequence">5</field>
-        <field name="company_id" eval="False"/>
         <field name="color">6</field>
         <field name="country_id" ref="base.ch"/>
     </record>
@@ -295,7 +275,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.eg"/>
     </record>
 
@@ -306,7 +285,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="country_id" ref="base.eg"/>
-        <field name="company_id" eval="False"/>
     </record>
 
     <record id="hr_work_entry.l10n_eg_work_entry_type_hajj" model="hr.work.entry.type">
@@ -315,7 +293,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.eg"/>
     </record>
 
@@ -325,7 +302,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.eg"/>
     </record>
 
@@ -357,7 +333,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">no_validation</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -366,7 +341,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">no_validation</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -376,7 +350,6 @@
         <field name="unit_of_measure">day</field>
         <field name="support_document">True</field>
         <field name="icon_id" ref="hr_holidays.icon_21"/>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -386,7 +359,6 @@
         <field name="unit_of_measure">day</field>
         <field name="support_document">True</field>
         <field name="icon_id" ref="hr_holidays.icon_21"/>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -394,7 +366,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -403,7 +374,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="support_document">True</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -411,7 +381,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -419,7 +388,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -427,7 +395,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -435,7 +402,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -443,7 +409,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -451,7 +416,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.hk"/>
     </record>
 
@@ -461,7 +425,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">no_validation</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.id"/>
     </record>
 
@@ -470,7 +433,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="support_document">True</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.id"/>
     </record>
 
@@ -478,7 +440,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.id"/>
     </record>
 
@@ -487,7 +448,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="support_document">True</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.id"/>
     </record>
 
@@ -495,7 +455,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.id"/>
     </record>
 
@@ -503,7 +462,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.id"/>
     </record>
 
@@ -511,7 +469,6 @@
         <field name="requires_allocation">False</field>
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
-        <field name="company_id" eval="False" />
         <field name="country_id" ref="base.id"/>
     </record>
 
@@ -521,7 +478,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">hr</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.jo"/>
     </record>
 
@@ -530,7 +486,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">hr</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.jo"/>
     </record>
 
@@ -539,7 +494,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">hr</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.jo"/>
     </record>
 
@@ -548,7 +502,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">hr</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.jo"/>
     </record>
 
@@ -557,7 +510,6 @@
         <field name="request_unit">day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_validation_type">hr</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.jo"/>
     </record>
 
@@ -572,7 +524,6 @@
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave_unpaid"/>
         <field name="icon_id" ref="hr_holidays.icon_28"/>
         <field name="color">5</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.lu"/>
     </record>
 
@@ -587,7 +538,6 @@
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave_unpaid"/>
         <field name="icon_id" ref="hr_holidays.icon_28"/>
         <field name="color">5</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.mx"/>
     </record>
 
@@ -601,7 +551,6 @@
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave_unpaid"/>
         <field name="icon_id" ref="hr_holidays.icon_17"/>
         <field name="color">5</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.mx"/>
     </record>
 
@@ -615,7 +564,6 @@
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave_unpaid"/>
         <field name="icon_id" ref="hr_holidays.icon_21"/>
         <field name="color">5</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.mx"/>
     </record>
 
@@ -693,7 +641,6 @@
         <field name="request_unit">half_day</field>
         <field name="unit_of_measure">day</field>
         <field name="leave_notif_subtype_id" ref="hr_holidays.mt_leave"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.sk"/>
     </record>
 
@@ -705,7 +652,6 @@
         <field name="support_document">True</field>
         <field name="icon_id" ref="hr_holidays.icon_21"/>
         <field name="color">6</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.pl"/>
     </record>
 
@@ -715,7 +661,6 @@
         <field name="leave_validation_type">hr</field>
         <field name="request_unit">day</field>
         <field name="icon_id" ref="hr_holidays.icon_17"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.tr"/>
     </record>
 
@@ -724,7 +669,6 @@
         <field name="leave_validation_type">hr</field>
         <field name="request_unit">day</field>
         <field name="icon_id" ref="hr_holidays.icon_17"/>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.tr"/>
     </record>
 
@@ -732,7 +676,6 @@
         <field name="requires_allocation">False</field>
         <field name="leave_validation_type">hr</field>
         <field name="request_unit">day</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.tr"/>
     </record>
 
@@ -740,7 +683,6 @@
         <field name="requires_allocation">False</field>
         <field name="leave_validation_type">hr</field>
         <field name="request_unit">day</field>
-        <field name="company_id" eval="False"/>
         <field name="country_id" ref="base.tr"/>
     </record>
 

@@ -521,8 +521,6 @@ class HrLeave(models.Model):
                 else:
                     domain += [('department_ids', '=', False)]
 
-                if leave.work_entry_type_id.company_id:
-                    domain += [('company_id', '=', leave.work_entry_type_id.company_id.id)]
                 leave.has_mandatory_day = leave.request_date_from and leave.request_date_to and mandatory_days.filtered_domain(domain)
         else:
             self.has_mandatory_day = False
@@ -1002,9 +1000,6 @@ class HrLeave(models.Model):
         if all(leave.state in ['cancel', 'refuse'] for leave in self):  # No overlap constraint in these cases
             return vals_list
         raise UserError(_('A time off cannot be duplicated.'))
-
-    def _get_redirect_suggested_company(self):
-        return self.work_entry_type_id.company_id
 
     ####################################################
     # Business methods

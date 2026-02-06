@@ -155,7 +155,6 @@ A user without any rights on Time Off will be able to see the application, creat
             '|',
                 ('employee_id', '=', False),
                 ('employee_id.company_id', 'in', company_ids),
-            ('work_entry_type_id.company_id', 'in', company_ids + [False])
         ]</field>
     </record>
 

@@ -58,13 +58,8 @@ class HrWorkEntryType(models.Model):
     group_days_leave = fields.Float(
         compute='_compute_group_days_leave', string='Group Time Off')
     is_used = fields.Boolean(compute="_compute_is_used")
-    # YTI TODO : Field to remove
-    company_id = fields.Many2one('res.company', string='Company',
-                                 domain=lambda self: [('id', 'in', self.env.companies.ids)])
     country_id = fields.Many2one('res.country', string='Country',
                                  default=lambda self: self.env.company.country_id,
-                                 compute="_compute_country_id",
-                                 store=True,
                                  domain=lambda self: [('id', 'in', self.env.companies.country_id.ids)])
     country_code = fields.Char(related='country_id.code', depends=['country_id'], readonly=True)
     leave_validation_type = fields.Selection([
@@ -164,10 +159,9 @@ class HrWorkEntryType(models.Model):
     @api.constrains('include_public_holidays_in_duration')
     def _check_overlapping_public_holidays(self):
         # checking for the current user's company too
-        companies = self.company_id | self.env.company
         public_holidays = self.env['resource.calendar.leaves'].search([
             ('resource_id', '=', False),
-            ('company_id', 'in', companies.ids),
+            ('company_id', '=', self.env.company.id),
         ])
 
         # Define the date range for the current year
@@ -231,12 +225,6 @@ class HrWorkEntryType(models.Model):
     def check_allocation_requirement_edit_validity(self):
         if not self.env.context.get('install_mode') and self.env['hr.leave'].search_count([('work_entry_type_id', 'in', self.ids)], limit=1):
             raise UserError(_("The allocation requirement of a time off type cannot be changed once leaves of that type have been taken. You should create a new time off type instead."))
-
-    @api.depends('company_id')
-    def _compute_country_id(self):
-        for holiday_type in self:
-            if holiday_type.company_id:
-                holiday_type.country_id = holiday_type.company_id.country_id
 
     def _search_max_leaves(self, operator, value):
         op = PY_OPERATORS.get(operator)
