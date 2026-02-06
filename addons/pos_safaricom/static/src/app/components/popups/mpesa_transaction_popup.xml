@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates id="template" xml:space="preserve">
+    <t t-name="pos_safaricom.MpesaTransactionPopup" owl="1">
+        <Dialog title="'Select M-Pesa Transaction'" bodyClass="'d-flex flex-column justify-content-center'" size="'md'">
+            <div class="popup">
+                <table class="table table-striped">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Phone</th>
+                            <th>Amount</th>
+                            <th>Arrived at</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <t t-if="state.transactions.length > 0" t-foreach="state.transactions" t-as="tx" t-key="tx.id">
+                            <tr>
+                                <td><t t-esc="tx.name"/></td>
+                                <td><t t-esc="tx.phone"/></td>
+                                <td><t t-esc="tx.amount"/></td>
+                                <td><t t-esc="tx.received_at"/></td>
+                                <td>
+                                    <button class="btn btn-primary"
+                                            t-on-click="() => this.confirm(tx)">
+                                        Accept
+                                    </button>
+                                </td>
+                            </tr>
+                        </t>
+                    </tbody>
+                </table>
+
+                <button class="btn btn-secondary" t-on-click="cancel">Cancel</button>
+            </div>
+        </Dialog>
+    </t>
+</templates>
