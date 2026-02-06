@@ -97,10 +97,6 @@ export class OptionsContainer extends BaseOptionComponent {
         this.props.foldedState.folded = !this.props.foldedState.folded;
     }
 
-    selectElement() {
-        this.dependencies.builderOptions.updateContainers(this.props.editingElement);
-    }
-
     toggleOverlayPreview(el, show) {
         if (show) {
             this.dependencies.overlayButtons.hideOverlayButtons();
