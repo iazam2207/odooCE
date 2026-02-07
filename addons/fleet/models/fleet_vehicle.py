@@ -394,7 +394,7 @@ class FleetVehicle(models.Model):
         return vehicles
 
     def write(self, vals):
-        print(">> WRITE()")
+        print(">> FLEET WRITE()")
         if 'odometer' in vals and any(vehicle.odometer > vals['odometer'] for vehicle in self):
             raise UserError(_('The odometer value cannot be lower than the previous one.'))
 
