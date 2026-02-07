@@ -91,15 +91,16 @@ class ResourceCalendar(models.Model):
     # Compute Methods
     # --------------------------------------------------
 
-    @api.constrains('attendance_ids', 'attendance_ids.date')
-    def _check_attendance_ids_type(self):
-        for calendar in self:
-            fixed_attendances = calendar.attendance_ids.filtered(lambda a: not a.date)
-            variable_attendances = calendar.attendance_ids.filtered(lambda a: a.date)
-            if calendar.schedule_type == 'fixed' and variable_attendances:
-                raise UserError(self.env._("You cannot add date specific attendances on a fixed schedule type calendar."))
-            if calendar.schedule_type == 'variable' and fixed_attendances:
-                raise UserError(self.env._("You cannot add weekday based attendances on a variable schedule type calendar."))
+    # TODO: Not really possible because of ORM check before unlink.
+    # @api.constrains('attendance_ids', 'attendance_ids.date')
+    # def _check_attendance_ids_type(self):
+    #     for calendar in self:
+    #         fixed_attendances = calendar.attendance_ids.filtered(lambda a: not a.date)
+    #         variable_attendances = calendar.attendance_ids.filtered(lambda a: a.date)
+    #         if calendar.schedule_type == 'fixed' and variable_attendances:
+    #             raise UserError(self.env._("You cannot add date specific attendances on a fixed schedule type calendar."))
+    #         if calendar.schedule_type == 'variable' and fixed_attendances:
+    #             raise UserError(self.env._("You cannot add weekday based attendances on a variable schedule type calendar."))
 
     @api.depends('hours_per_week', 'company_id.resource_calendar_id.hours_per_week')
     def _compute_full_time_required_hours(self):
