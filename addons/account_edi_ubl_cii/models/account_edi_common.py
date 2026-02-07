@@ -490,6 +490,7 @@ class AccountEdiCommon(models.AbstractModel):
             country = self.env.ref(f'base.{country_code.lower()}', raise_if_not_found=False) if country_code else False
             if country:
                 partner_vals['country_id'] = country.id
+<<<<<<< 2f00b0085574653ca1a8f734ef91893a4a1c1a7c
             partner = self.env['res.partner'].create(partner_vals)
             if vat and self.env['res.partner']._run_vat_test(vat, country, partner.is_company):
                 partner.vat = vat
@@ -525,6 +526,57 @@ class AccountEdiCommon(models.AbstractModel):
                 })
         if banks_to_create:
             invoice.partner_bank_id = ResPartnerBank.create(banks_to_create)[0]
+||||||| 5f5181c6b8eed3550432371227b22a36715cc857
+            invoice.partner_id = self.env['res.partner'].create(partner_vals)
+            if vat and self.env['res.partner']._run_vat_test(vat, country, invoice.partner_id.is_company):
+                invoice.partner_id.vat = vat
+
+    def _import_retrieve_and_fill_partner_bank_details(self, invoice, bank_details):
+        """ Retrieve the bank account, if no matching bank account is found, create it
+        """
+
+        # clear the context, because creation of partner when importing should not depend on the context default values
+        ResPartnerBank = self.env['res.partner.bank'].with_env(self.env(context=clean_context(self.env.context)))
+        bank_details = list(set(map(sanitize_account_number, bank_details)))
+
+        if invoice.move_type not in ('out_refund', 'in_invoice'):
+            return
+        partner = invoice.partner_id
+
+        banks_to_create = []
+        acc_number_partner_bank_dict = {
+            bank.sanitized_acc_number: bank
+            for bank in ResPartnerBank.with_context(active_test=False).search(
+                [('company_id', 'in', [False, invoice.company_id.id]), ('acc_number', 'in', bank_details)]
+            )
+        }
+
+        for account_number in bank_details:
+            partner_bank = acc_number_partner_bank_dict.get(account_number, ResPartnerBank)
+
+            if partner_bank.partner_id == partner:
+                if not partner_bank.active:
+                    partner_bank.active = True
+                invoice.partner_bank_id = partner_bank
+                return
+            elif not partner_bank and account_number:
+                banks_to_create.append({
+                    'acc_number': account_number,
+                    'partner_id': partner.id,
+                })
+
+        if banks_to_create:
+            invoice.partner_bank_id = ResPartnerBank.create(banks_to_create)[0]
+=======
+            invoice.partner_id = self.env['res.partner'].create(partner_vals)
+            if vat and self.env['res.partner']._run_vat_test(vat, country, invoice.partner_id.is_company):
+                invoice.partner_id.vat = vat
+
+    def _import_retrieve_and_fill_partner_bank_details(self, invoice, bank_details):
+        """ Log the bank account numbers"""
+        body = _("The following bank account numbers got retrieved during the import : %s", ", ".join(bank_details))
+        invoice.with_context(no_new_invoice=True).message_post(body=body)
+>>>>>>> 167959a62f2604761c926cb575d7777ad78fdd65
 
     def _import_document_allowance_charges(self, tree, record, tax_type, qty_factor=1):
         logs = []
