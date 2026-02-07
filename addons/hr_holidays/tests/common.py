@@ -67,7 +67,6 @@ class TestHrHolidaysCommon(common.TransactionCase):
             'requires_allocation': False,
             'request_unit': 'day',
             'unit_of_measure': 'day',
-            'company_id': cls.company.id,
         })
 
         cls.admin_employee = get_admin_employee(cls.env)

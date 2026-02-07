@@ -182,7 +182,7 @@ class TestFlexibleResourceCalendar(TransactionCase):
         """
         Test that creating a leave for a fully flexible employee works as expected.
         """
-        test_leave_type = self.env['hr.leave.type'].create({
+        test_leave_type = self.env['hr.work.entry.type'].create({
             'name': 'Test Leave Type',
             'requires_allocation': False,
             'request_unit': 'day',

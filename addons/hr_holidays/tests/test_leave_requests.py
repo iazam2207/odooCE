@@ -1642,7 +1642,6 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'requires_allocation': False,
             'request_unit': 'half_day',
             'unit_of_measure': 'day',
-            'company_id': self.company.id,
             'sequence': 10,
         })
         hour_work_entry_type = self.env['hr.work.entry.type'].create({
@@ -1651,7 +1650,6 @@ class TestLeaveRequests(TestHrHolidaysCommon):
             'requires_allocation': False,
             'request_unit': 'hour',
             'unit_of_measure': 'hour',
-            'company_id': self.company.id,
         })
 
         hr_leave_default_value = self.env['hr.leave'].with_context({

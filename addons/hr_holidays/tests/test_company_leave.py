@@ -35,7 +35,6 @@ class TestCompanyLeave(TransactionCase):
         cls.bank_holiday = cls.env['hr.work.entry.type'].create({
             'name': 'Bank Holiday',
             'code': 'Bank Holiday',
-            'company_id': cls.company.id,
             'requires_allocation': False,
             'request_unit': 'day',
             'unit_of_measure': 'day',
@@ -47,7 +46,6 @@ class TestCompanyLeave(TransactionCase):
             'request_unit': 'day',
             'unit_of_measure': 'day',
             'leave_validation_type': 'both',
-            'company_id': cls.company.id,
             'requires_allocation': False,
         })
 

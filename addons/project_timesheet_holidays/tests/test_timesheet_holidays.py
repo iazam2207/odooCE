@@ -106,7 +106,6 @@ class TestTimesheetHolidays(TestCommonTimesheet):
 
         hr_work_entry_type_with_ts_without_company = self.hr_work_entry_type_with_ts.copy(default={
             'code': 'TOWITHTSCOPY',
-            'company_id': False
         })
 
         holiday = self.Requests.create({

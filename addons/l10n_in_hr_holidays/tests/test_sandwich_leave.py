@@ -50,7 +50,6 @@ class TestSandwichLeave(TransactionCase):
             'unit_of_measure': 'day',
             'requires_allocation': False,
             'l10n_in_is_sandwich_leave': True,
-            'company_id': self.indian_company.id,
             'count_as': 'absence',
         }, {
             'name': 'Test Leave Type 2',
@@ -59,7 +58,6 @@ class TestSandwichLeave(TransactionCase):
             'unit_of_measure': 'day',
             'requires_allocation': False,
             'l10n_in_is_sandwich_leave': True,
-            'company_id': self.indian_company.id,
             'count_as': 'absence',
         }, {
             'name': 'Test Leave Type 3',
@@ -68,7 +66,6 @@ class TestSandwichLeave(TransactionCase):
             'unit_of_measure': 'hour',
             'requires_allocation': False,
             'l10n_in_is_sandwich_leave': True,
-            'company_id': self.indian_company.id,
             'count_as': 'absence',
         }])
         self.rahul_emp = self.env['hr.employee'].create({

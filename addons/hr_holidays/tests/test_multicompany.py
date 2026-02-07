@@ -28,7 +28,6 @@ class TestHrHolidaysAccessRightsCommon(TestHrHolidaysCommon):
             'requires_allocation': False,
             'request_unit': 'day',
             'unit_of_measure': 'day',
-            'company_id': False,
         })
         leave = self.env['hr.leave'].create({
             'name': '3 days leave',

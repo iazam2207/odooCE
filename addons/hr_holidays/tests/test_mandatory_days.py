@@ -54,7 +54,6 @@ class TestHrLeaveMandatoryDays(TransactionCase):
             'code': 'Unlimited',
             'leave_validation_type': 'hr',
             'requires_allocation': False,
-            'company_id': cls.company.id,
             'request_unit': 'day',
             'unit_of_measure': 'day',
             'count_as': 'absence',
