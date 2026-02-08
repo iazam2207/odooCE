@@ -6,19 +6,40 @@ from odoo import Command, fields
 from odoo.exceptions import UserError
 from odoo.tests import Form, tagged
 
+<<<<<<< 9f31815b4514317be2aa126583e477673db54adc
 from odoo.addons.stock_account.tests.test_anglo_saxon_valuation_reconciliation_common import (
     ValuationReconciliationTestCommon,
 )
+||||||| 8e9c2788225aa1e4b483fc082c7bd5ebd7de4b1b
+from odoo.addons.stock_account.tests.common import TestStockValuationCommon
+=======
+from odoo.addons.stock_account.tests.common import TestStockValuationCommon
+from odoo.addons.sale_stock.tests.common import TestSaleStockCommon
+>>>>>>> 2d4eff6ea094fb847b665a8842defd5101427c55
 
 
 @tagged('post_install', '-at_install')
+<<<<<<< 9f31815b4514317be2aa126583e477673db54adc
 @skip('Temporary to fast merge new valuation')
 class TestAngloSaxonValuation(ValuationReconciliationTestCommon):
+||||||| 8e9c2788225aa1e4b483fc082c7bd5ebd7de4b1b
+class TestAngloSaxonValuation(TestStockValuationCommon):
+=======
+class TestAngloSaxonValuation(TestStockValuationCommon, TestSaleStockCommon):
+>>>>>>> 2d4eff6ea094fb847b665a8842defd5101427c55
 
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+<<<<<<< 9f31815b4514317be2aa126583e477673db54adc
+||||||| 8e9c2788225aa1e4b483fc082c7bd5ebd7de4b1b
+        cls.account_income = cls.company.income_account_id
+        cls.partner_b = cls.env['res.partner'].create({'name': 'Partner B'})
+=======
+        cls.partner_b = cls.env['res.partner'].create({'name': 'Partner B'})
+>>>>>>> 2d4eff6ea094fb847b665a8842defd5101427c55
 
+<<<<<<< 9f31815b4514317be2aa126583e477673db54adc
         cls.env.user.company_id.anglo_saxon_accounting = True
 
         cls.product = cls.env['product.product'].create({
@@ -50,6 +71,34 @@ class TestAngloSaxonValuation(ValuationReconciliationTestCommon):
         sale_order.action_confirm()
         return sale_order
 
+||||||| 8e9c2788225aa1e4b483fc082c7bd5ebd7de4b1b
+    def _inv_adj_two_units(self, product):
+        self.env['stock.quant'].with_context(inventory_mode=True).create({
+            'product_id': product.id,  # tracking serial
+            'inventory_quantity': 2,
+            'location_id': self.stock_location.id,
+        }).action_apply_inventory()
+
+    def _so_deliver(self, product, quantity=1, price=1, picking=True):
+        so_2 = self.env['sale.order'].sudo().create({
+            'partner_id': self.owner.id,
+            'warehouse_id': self.warehouse.id,
+            'order_line': [Command.create({
+                'name': product.name,
+                'product_id': product.id,
+                'product_uom_qty': quantity,
+                'price_unit': price,
+                'tax_ids': False,
+            })],
+        })
+        so_2.action_confirm()
+        if picking:
+            so_2.picking_ids.move_ids.write({'quantity': quantity, 'picked': True})
+            so_2.picking_ids.button_validate()
+        return so_2
+
+=======
+>>>>>>> 2d4eff6ea094fb847b665a8842defd5101427c55
     def _fifo_in_one_eight_one_ten(self):
         # Put two items in stock.
         in_move_1 = self.env['stock.move'].create({
