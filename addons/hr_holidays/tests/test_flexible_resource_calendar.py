@@ -184,6 +184,7 @@ class TestFlexibleResourceCalendar(TransactionCase):
         """
         test_leave_type = self.env['hr.work.entry.type'].create({
             'name': 'Test Leave Type',
+            'code': "FLEXITEST",
             'requires_allocation': False,
             'request_unit': 'day',
             'unit_of_measure': 'day',
@@ -191,7 +192,7 @@ class TestFlexibleResourceCalendar(TransactionCase):
 
         self.env['hr.leave'].with_context(mail_create_nolog=True, mail_notrack=True).create({
             'name': 'Test Leave',
-            'holiday_status_id': test_leave_type.id,
+            'work_entry_type_id': test_leave_type.id,
             'employee_id': self.fully_flex_employee.id,
             'request_date_from': date(2025, 2, 4),
             'request_date_to': date(2025, 2, 6),
