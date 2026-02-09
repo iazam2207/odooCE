@@ -1,11 +1,9 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-import base64
 import unittest
 
 from odoo.tests import TransactionCase, can_import, loaded_demo_data, tagged
-from odoo.tools import mute_logger
-from odoo.tools.misc import file_open
+from odoo.tools import BinaryFile, mute_logger
 
 
 @tagged("post_install", "-at_install")
@@ -14,11 +12,10 @@ class TestImportFiles(TransactionCase):
     def import_product_xls(self, model, filepath=None):
         if filepath is None:
             filepath = f"product/static/xls/{model.replace(".", "_")}.xls"
-        file_content = base64.b64encode(file_open(filepath, "rb").read())
         import_wizard = self.env["base_import.import"].create(
             {
                 "res_model": model,
-                "file": file_content,
+                "file": BinaryFile(filepath),
                 "file_type": "application/vnd.ms-excel",
             }
         )
