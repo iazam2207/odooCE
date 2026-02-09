@@ -246,7 +246,8 @@ class ResourceCalendar(models.Model):
         attendances = self.attendance_ids.filtered_domain(domain)
         duration_based_attendances = attendances.filtered('duration_based')
         all_duration_based_attendances = self.attendance_ids.filtered('duration_based')
-        attendances_per_day = self._get_working_hours(start_dt, end_dt, domain=domain)
+        attendances_per_day = (self._get_working_hours(start_dt, end_dt, domain=domain) if self
+                               else defaultdict(lambda: self.env['resource.calendar.attendance']))
 
         start = start_dt.astimezone(UTC)
         end = end_dt.astimezone(UTC)
