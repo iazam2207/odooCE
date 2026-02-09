@@ -181,6 +181,8 @@ export class FormOptionPlugin extends Plugin {
             SetDefaultErrorMessageAction,
             SetRequirementComparatorAction,
             SetMultipleFilesAction,
+            SetCharacterLimitAction,
+            SetAllowedFileTypesAction,
         },
         content_not_editable_selectors: ".s_website_form form",
         content_editable_selectors: [
@@ -843,15 +845,21 @@ export class FormOptionPlugin extends Plugin {
      * @returns {string} The default error message.
      */
     defaultMessage(comparator, condition, between, type) {
+        if (["substring", "!substring", "domain"].includes(comparator)) {
+            condition = JSON.parse(condition)
+                .map(({ requirement_text }) => requirement_text.trim())
+                .filter(Boolean);
+        }
         const textMessages = {
             contains: _t("This field must include keyword %s.", condition),
             "!contains": _t("This field must not include keyword %s.", condition),
-            substring: _t("This field must include keyword %s.", condition),
-            "!substring": _t("This field must not include keyword %s.", condition),
+            substring: _t("This field must contain one of the keyword(s): '%s'", condition),
+            "!substring": _t("This field must not include the keyword(s): '%s'", condition),
             greater: _t("Invalid: field is not greater than %s.", condition),
             less: _t("Invalid: field is not less than %s.", condition),
             "greater or equal": _t("Invalid: field is not greater than or equal to %s.", condition),
             "less or equal": _t("Invalid: field is not less than or equal to %s.", condition),
+            domain: _t("This field must have one of these email domain(s): %s.", condition),
         };
 
         if (condition && textMessages[comparator]) {
@@ -1398,6 +1406,71 @@ export class SetDefaultErrorMessageAction extends BuilderAction {
             between,
             type
         );
+    }
+}
+/**
+ * Toggles the character limit dataset on input fields.
+ * When applied, it sets a max of 100 and min of 0 characters.
+ * When cleaned, it removes both limits.
+ */
+export class SetCharacterLimitAction extends BuilderAction {
+    static id = "setCharacterLimit";
+    apply({ editingElement: inputEl, params: { mainParam: activeValue }, value }) {
+        if (activeValue === "enabled") {
+            inputEl.setAttribute("maxlength", "100");
+            inputEl.setAttribute("minlength", "0");
+        } else if (activeValue === "maxChars") {
+            inputEl.setAttribute("maxlength", value);
+        } else if (activeValue === "minChars") {
+            inputEl.setAttribute("minlength", value);
+        }
+    }
+    clean({ editingElement: inputEl }) {
+        inputEl.removeAttribute("maxlength");
+        inputEl.removeAttribute("minlength");
+    }
+    isApplied({ editingElement: inputEl }) {
+        return inputEl.hasAttribute("maxlength") && inputEl.hasAttribute("minlength");
+    }
+}
+/**
+ * Restricts to the allowed file types on file input fields.
+ * When applied, it adds the selected file type to the allowed types.
+ */
+export class SetAllowedFileTypesAction extends BuilderAction {
+    static id = "setAllowedFileTypes";
+    apply({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (activeValue === "enabled") {
+            inputEl.dataset.allowedFileTypes = "[]";
+        } else if (activeValue === "pdf") {
+            inputEl.dataset.allowedFileTypes = JSON.stringify([activeValue]);
+        } else {
+            let allowedFileTypes = JSON.parse(inputEl.dataset.allowedFileTypes);
+            allowedFileTypes = allowedFileTypes.filter((fileType) => fileType !== "pdf");
+            if (!allowedFileTypes.includes(activeValue)) {
+                allowedFileTypes.push(activeValue);
+            }
+            inputEl.dataset.allowedFileTypes = JSON.stringify(allowedFileTypes);
+        }
+    }
+    clean({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (activeValue === "enabled") {
+            delete inputEl.dataset.allowedFileTypes;
+        } else {
+            let allowedFileTypes = JSON.parse(inputEl.dataset.allowedFileTypes);
+            allowedFileTypes = allowedFileTypes.filter((fileType) => fileType !== activeValue);
+            inputEl.dataset.allowedFileTypes = JSON.stringify(allowedFileTypes);
+            inputEl.dataset.allowedFileTypes = "[]";
+        }
+    }
+    isApplied({ editingElement: inputEl, params: { mainParam: activeValue } }) {
+        if (activeValue === "enabled") {
+            return !!inputEl.dataset.allowedFileTypes;
+        } else if (inputEl.dataset.allowedFileTypes) {
+            const currentValue = JSON.parse(inputEl.dataset.allowedFileTypes);
+            return currentValue.includes(activeValue);
+        }
+        return false;
     }
 }
 

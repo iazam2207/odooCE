@@ -85,6 +85,7 @@ export class FormFieldOption extends BaseOptionComponent {
                     isFormDateTime: false,
                     hasDateTimePicker: false,
                     isTextArea: false,
+                    defaultRequirementText: "",
                 };
             }
             return {
@@ -96,6 +97,7 @@ export class FormFieldOption extends BaseOptionComponent {
                 isFormDateTime: !!currentFieldInputEl.closest(".s_website_form_datetime"),
                 hasDateTimePicker: currentFieldInputEl.classList.contains("datetimepicker-input"),
                 isTextArea: currentFieldInputEl.nodeName === "TEXTAREA",
+                defaultRequirementText: currentFieldInputEl.type === "email" ? "example.com" : "example",
             };
         });
 
@@ -159,6 +161,21 @@ export class FormFieldOption extends BaseOptionComponent {
         );
     }
     /**
+     * Determines the visibility of the character limit checkbox used for
+     * validation.
+     *
+     * @returns {boolean} Whether the character limit option should be visible.
+     */
+    get isCharacterLimitOptionVisible() {
+        return (
+            !this.domStateCurrentFieldInput.hasDateTimePicker &&
+            (this.domStateCurrentFieldInput.isTextArea ||
+                ["text", "email", "tel", "url", "search", "password"].includes(
+                    this.domStateCurrentFieldInput.type
+                ))
+        );
+    }
+    /**
      * Determines the visibility of the text condition input field used for
      * validation.
      *
@@ -166,12 +183,27 @@ export class FormFieldOption extends BaseOptionComponent {
      */
     get isTextConditionForRequirementOptionVisible() {
         const el = this.env.getEditingElement();
-        const currentFieldInputEl = getCurrentFieldInputEl(el);
+        return (
+            el.dataset.requirementComparator &&
+            !this.domStateCurrentFieldInput.hasDateTimePicker &&
+            this.domStateCurrentFieldInput.type === "number"
+        );
+    }
+    /**
+     * Determines the visibility of the builder list input field used for
+     * validation.
+     *
+     * @returns {boolean} Whether the builder list input should be visible.
+     */
+    get isMultipleTextConditionForRequirementOptionVisible() {
+        const el = this.env.getEditingElement();
         return (
             el.dataset.requirementComparator &&
             !this.domStateCurrentFieldInput.hasDateTimePicker &&
             (this.domStateCurrentFieldInput.isTextArea ||
-                this.canHaveTextValidationCondition.includes(currentFieldInputEl.type))
+                ["text", "email", "tel", "url", "search", "password"].includes(
+                    this.domStateCurrentFieldInput.type
+                ))
         );
     }
     get isTextConditionOperatorVisible() {
