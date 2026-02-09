@@ -914,11 +914,19 @@ class SaleOrderLine(models.Model):
             This is true when only sale is installed: sale_stock redifine the behavior for 'consu' type,
             and sale_timesheet implements the behavior of 'service' + service_type=timesheet.
         """
+        self.qty_delivered_method = 'manual'
         for line in self:
             if line.is_expense:
                 line.qty_delivered_method = 'analytic'
-            else:  # service and consu
-                line.qty_delivered_method = 'manual'
+            elif (
+                line.product_id.expense_policy != 'no'
+                and line.product_id.invoice_policy == 'delivered'
+            ):
+                line.qty_delivered_method = line._get_qty_delivered_method_reinvoicing()
+
+    @api.model
+    def _get_qty_delivered_method_reinvoicing(self):
+        return 'analytic'
 
     @api.depends(
         'qty_delivered_method',
@@ -952,7 +960,10 @@ class SaleOrderLine(models.Model):
     def _prepare_qty_delivered(self):
         # compute for analytic lines
         delivered_qties = defaultdict(float)
-        lines_by_analytic = self.filtered(lambda sol: sol.qty_delivered_method == 'analytic')
+        lines_by_analytic = self.filtered(
+            lambda sol: sol.qty_delivered_method
+            in ('analytic', self._get_qty_delivered_method_reinvoicing())
+        )
         mapping = lines_by_analytic._get_delivered_quantity_by_analytic([('amount', '<=', 0.0)])
         for so_line in lines_by_analytic:
             delivered_qties[so_line] = mapping.get(so_line.id or so_line._origin.id, 0.0)

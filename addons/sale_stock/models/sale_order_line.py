@@ -12,7 +12,12 @@ from odoo.exceptions import UserError
 class SaleOrderLine(models.Model):
     _inherit = 'sale.order.line'
 
-    qty_delivered_method = fields.Selection(selection_add=[('stock_move', 'Stock Moves')])
+    qty_delivered_method = fields.Selection(
+        selection_add=[
+            ('stock_move', 'Stock Moves'),
+            ('analytic_and_moves', 'Analytic and Stock moves'),
+        ]
+    )
     route_ids = fields.Many2many('stock.route', string='Routes', domain=[('sale_selectable', '=', True)], ondelete='restrict')
     move_ids = fields.One2many('stock.move', 'sale_line_id', string='Stock Moves')
     forecast_expected_date = fields.Datetime(compute='_compute_qty_at_date')
@@ -182,20 +187,23 @@ class SaleOrderLine(models.Model):
             For SO line coming from expense, no picking should be generate: we don't manage stock for
             those lines, even if the product is a storable.
         """
-        super(SaleOrderLine, self)._compute_qty_delivered_method()
+        super()._compute_qty_delivered_method()
 
         for line in self:
-            if not line.is_expense and line.product_id.type == 'consu':
+            if line.qty_delivered_method == 'manual' and line.product_id.type == 'consu':
                 line.qty_delivered_method = 'stock_move'
+
+    def _get_qty_delivered_method_reinvoicing(self):
+        return 'analytic_and_moves'
 
     @api.depends('move_ids.state', 'move_ids.location_dest_usage', 'move_ids.quantity', 'move_ids.uom_id')
     def _compute_qty_delivered(self):
-        super(SaleOrderLine, self)._compute_qty_delivered()
+        super()._compute_qty_delivered()
 
     def _prepare_qty_delivered(self):
         delivered_qties = super()._prepare_qty_delivered()
         for line in self:  # TODO: maybe one day, this should be done in SQL for performance sake
-            if line.qty_delivered_method == 'stock_move':
+            if line.qty_delivered_method in ('stock_move', 'analytic_and_moves'):
                 qty = 0.0
                 outgoing_moves, incoming_moves = line._get_outgoing_incoming_moves()
                 for move in outgoing_moves:
@@ -206,7 +214,11 @@ class SaleOrderLine(models.Model):
                     if move.state != 'done':
                         continue
                     qty -= move.uom_id._compute_quantity(move.quantity, line.product_uom_id, rounding_method='HALF-UP')
-                delivered_qties[line] = qty
+
+                if line.qty_delivered_method == 'stock_move':
+                    delivered_qties[line] = qty
+                else:
+                    delivered_qties[line] += qty
         return delivered_qties
 
     def _compute_invoice_status(self):

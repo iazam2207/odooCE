@@ -49,14 +49,8 @@ class AccountAnalyticLine(models.Model):
         return lines
 
     def write(self, vals):
+        res = super().write(vals)
         if self and self.env.context.get('from_services_and_material'):
-            self.ensure_one()
-            if 'unit_amount' in vals and self.so_line:
-                # sync delivered quantity if quantity is changed
-                self._sync_so_quantity(vals['unit_amount'] - self.unit_amount, self.so_line)
-
-            res = super().write(vals)
-
             if 'order_id' in vals or 'product_id' in vals:
                 # remove/update old sale order line
                 self._unsync_so_lines()
@@ -66,8 +60,6 @@ class AccountAnalyticLine(models.Model):
             if 'name' in vals:
                 # Update description on SO line
                 self.so_line.name = vals['name']
-        else:
-            res = super().write(vals)
 
         return res
 
@@ -136,11 +128,8 @@ class AccountAnalyticLine(models.Model):
                 continue
 
             so_line = self.env['sale.order.line']
-            if (
-                line.product_id.expense_policy == 'sales_price'
-                and (so_line := line._get_existing_so_line())
-            ):
-                line._sync_so_quantity(line.unit_amount, so_line)
+            if line.product_id.expense_policy == 'sales_price':
+                so_line = line._get_existing_so_line()
             line.so_line = so_line or line._create_so_line()
 
     def _unsync_so_lines(self):
@@ -165,8 +154,6 @@ class AccountAnalyticLine(models.Model):
                 and line.unit_amount == line.so_line.qty_delivered
             ):
                 line.so_line.unlink()
-            elif line.product_id.expense_policy != 'no':
-                line._sync_so_quantity(-line.unit_amount, line.so_line)
 
     def _get_existing_so_line(self):
         """Retrieve an existing sale order line from the related order that
@@ -192,7 +179,6 @@ class AccountAnalyticLine(models.Model):
             'product_id': self.product_id.id,
             'product_uom_id': self.product_id.uom_id.id,
             'product_uom_qty': 0,
-            'qty_delivered': self.unit_amount,
         }
 
         if self.name:
@@ -204,14 +190,3 @@ class AccountAnalyticLine(models.Model):
             values['price_unit'] = self.product_id.list_price
 
         return self.env['sale.order.line'].create(values)
-
-    def _sync_so_quantity(self, quantity, so_line):
-        """Adjust the delivered quantity on a linked sale order line based on
-        changes to the analytic line.
-
-        :param float quantity: New quantity value to synchronize with the sale order line.
-        :param sale.order.line so_line: Sale order line whose delivered quantity must be updated.
-
-        :rtype: None
-        """
-        so_line.qty_delivered += quantity
