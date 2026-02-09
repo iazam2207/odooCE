@@ -57,6 +57,19 @@ export class NotificationItem extends Component {
         return this.props.datetime?.toLocaleString(DateTime.DATE_MED);
     }
 
+    get interest() {
+        const channel_notifications =
+            this.props.thread?.channel?.self_member_id?.custom_notifications ||
+            this.store.settings.channel_notifications;
+        if (this.props.muted) {
+            return false;
+        }
+        if (channel_notifications === "mentions") {
+            return this.props.counter > 0;
+        }
+        return true;
+    }
+
     onClick(ev) {
         this.props.onClick(this.markAsReadRef.el?.contains(ev.target));
     }
