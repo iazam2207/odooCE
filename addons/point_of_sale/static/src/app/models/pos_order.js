@@ -3,14 +3,21 @@ import { Base } from "./related_models";
 import { _t } from "@web/core/l10n/translation";
 import { random5Chars, uuidv4, gte, lt } from "@point_of_sale/utils";
 import { floatIsZero, roundPrecision } from "@web/core/utils/numbers";
-import { roundCurrency } from "@point_of_sale/app/models/utils/currency";
+import { formatCurrency, roundCurrency } from "@point_of_sale/app/models/utils/currency";
 import { computeComboItems } from "./utils/compute_combo_items";
 import { accountTaxHelpers } from "@account/helpers/account_tax";
 import { localization } from "@web/core/l10n/localization";
 import { formatDate, deserializeDate, serializeDateTime } from "@web/core/l10n/dates";
 
+<<<<<<< b1ba37c91a4b70a435ffcc0d568a734255498d31
 const formatCurrency = registry.subRegistries.formatters.content.monetary[1];
 const { DateTime } = luxon;
+||||||| b644c7654b77600162b5aad75a065107b368e54e
+const { DateTime } = luxon;
+const formatCurrency = registry.subRegistries.formatters.content.monetary[1];
+=======
+const { DateTime } = luxon;
+>>>>>>> 330bc2b32e5658e5c88a73cc592f0636032c0a4c
 
 export class PosOrder extends Base {
     static pythonModel = "pos.order";
@@ -1053,13 +1060,35 @@ export class PosOrder extends Base {
                 imageSrc: `/web/image/product.product/${l.product_id.id}/image_128`,
             })),
             finalized: this.finalized,
+<<<<<<< b1ba37c91a4b70a435ffcc0d568a734255498d31
             amount: formatCurrency(this.getTotalWithTax() || 0),
+||||||| b644c7654b77600162b5aad75a065107b368e54e
+            amount: formatCurrency(this.get_total_with_tax() || 0),
+=======
+            amount: formatCurrency(this.get_total_with_tax() || 0, this.currency),
+>>>>>>> 330bc2b32e5658e5c88a73cc592f0636032c0a4c
             paymentLines: this.payment_ids.map((pl) => ({
                 name: pl.payment_method_id.name,
+<<<<<<< b1ba37c91a4b70a435ffcc0d568a734255498d31
                 amount: formatCurrency(pl.getAmount()),
+||||||| b644c7654b77600162b5aad75a065107b368e54e
+                amount: formatCurrency(pl.get_amount()),
+=======
+                amount: formatCurrency(pl.get_amount(), this.currency),
+>>>>>>> 330bc2b32e5658e5c88a73cc592f0636032c0a4c
             })),
+<<<<<<< b1ba37c91a4b70a435ffcc0d568a734255498d31
             change: this.getChange() && formatCurrency(this.getChange()),
             generalCustomerNote: this.general_customer_note || "",
+||||||| b644c7654b77600162b5aad75a065107b368e54e
+            change: this.get_change() && formatCurrency(this.get_change()),
+            generalNote: this.general_note || "",
+            qrPaymentData: toRaw(this.get_selected_paymentline()?.qrPaymentData),
+=======
+            change: this.get_change() && formatCurrency(this.get_change(), this.currency),
+            generalNote: this.general_note || "",
+            qrPaymentData: toRaw(this.get_selected_paymentline()?.qrPaymentData),
+>>>>>>> 330bc2b32e5658e5c88a73cc592f0636032c0a4c
         };
     }
     get floatingOrderName() {
