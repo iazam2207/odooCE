@@ -38,7 +38,6 @@ class TestCancelTimeOff(TransactionCase):
             'code': 'Generic Time Off',
             'requires_allocation': False,
             'leave_validation_type': 'both',
-            'company_id': cls.company.id,
             'request_unit': 'day',
             'unit_of_measure': 'day',
         })

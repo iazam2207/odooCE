@@ -495,6 +495,7 @@ class HrWorkEntryType(models.Model):
                         'allows_negative': work_entry_type.allows_negative,
                         'max_allowed_negative': work_entry_type.max_allowed_negative,
                         'employee_company': employee.company_id.id,
+                        'employee_country': employee.company_id.country_id.id,
                     },
                     work_entry_type.requires_allocation,
                     work_entry_type.id)

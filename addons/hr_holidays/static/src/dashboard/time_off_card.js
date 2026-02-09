@@ -25,6 +25,7 @@ export class TimeOffCardPopover extends Component {
         "timeOffType",
         "employeeId",
         "employeeCompany",
+        "employeeCountry",
     ];
 
     setup() {
@@ -62,14 +63,14 @@ export class TimeOffCardPopover extends Component {
     }
 
     async navigateInfo(stateList) {
-        const { employeeId, timeOffType, employeeCompany } = this.props;
+        const { employeeId, timeOffType, employeeCountry } = this.props;
         const isInHolidaysUserGroup = await user.hasGroup("hr_holidays.group_hr_holidays_user");
 
         const resModel = "hr.leave"
         const name = "My Time Off"
         const domain = [
             ['state', 'in', stateList],
-            ['work_entry_type_id', '=', timeOffType], ['company_id','=', employeeCompany],
+            ['work_entry_type_id', '=', timeOffType], ['country_id','=', employeeCountry],
             employeeId ? ['employee_id', '=', employeeId] : ['user_id', '=', user.userId]
         ];
         const context = isInHolidaysUserGroup ? {
@@ -157,7 +158,8 @@ export class TimeOffCard extends Component {
             accrualExcess: this.getAccrualExcess(data),
             timeOffType: holidayStatusId,
             employeeId: employeeId,
-            employeeCompany: data.employee_company
+            employeeCompany: data.employee_company,
+            employeeCountry: data.employee_country
         });
     }
 
