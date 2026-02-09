@@ -11,6 +11,7 @@ export class NoteButton extends Component {
         icon: { type: String, optional: true },
         label: { type: String, optional: false },
         class: { type: String, optional: true },
+        inDialog: { type: Boolean, optional: true },
     };
 
     setup() {

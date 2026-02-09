@@ -5,9 +5,11 @@
             t-attf-class="{{this.props.class}} flex-shrink-0"
             t-att-disabled="pos.getOrder()?.isEmpty()" t-on-click="onClick">
             <t t-if="this.props.icon">
-                <i t-attf-class="{{this.props.icon}} me-1"/>
+                <span class="d-lg-flex flex-column justify-content-end h-lg-50">
+                    <i t-attf-class="{{this.props.icon}} {{this.env.isSmall ? 'me-1' : 'fs-1'}} text-500"/>
+                </span>
             </t>
-            <span t-esc="this.props.label"/>
+            <span t-attf-class="{{this.props.inDialog ? 'd-lg-flex flex-column align-items-center h-lg-50 mt-lg-2' : ''}}" t-esc="this.props.label"/>
         </button>
     </t>
 </templates>
