@@ -102,7 +102,7 @@ class ResourceCalendar(models.Model):
             for calendar in self:
                 if calendar.schedule_type != vals['schedule_type']:
                     calendar.attendance_ids = [(5, 0, 0)]
-        super().write(vals)
+        return super().write(vals)
 
     @api.depends('hours_per_week', 'company_id.resource_calendar_id.hours_per_week')
     def _compute_full_time_required_hours(self):
