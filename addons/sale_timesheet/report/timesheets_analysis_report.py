@@ -3,7 +3,20 @@
 
 from odoo import fields, models, api
 
-from odoo.addons.sale_timesheet.models.hr_timesheet import TIMESHEET_INVOICE_TYPES
+REPORT_TIMESHEET_INVOICE_TYPES = [
+    ('01_revenues_fixed', 'Revenues Fixed Price'),
+    ('02_billable_fixed', 'Billed at a Fixed price'),
+    ('03_timesheet_revenues', 'Revenues Timesheets'),
+    ('04_billable_time', 'Billed on Timesheets'),
+    ('05_revenues_milestones', 'Revenues Milestones'),
+    ('06_billable_milestones', 'Billed on Milestones'),
+    ('07_revenues_manual', 'Revenues Manual'),
+    ('08_billable_manual', 'Billed Manually'),
+    ('09_non_billable', 'Non-Billable'),
+    ('10_service_revenues', 'Service Revenues'),
+    ('11_other_revenues', 'Other Revenues'),
+    ('12_other_costs', 'Other Costs'),
+]
 
 
 class TimesheetsAnalysisReport(models.Model):
@@ -11,7 +24,7 @@ class TimesheetsAnalysisReport(models.Model):
 
     order_id = fields.Many2one("sale.order", string="Sales Order", readonly=True)
     so_line = fields.Many2one("sale.order.line", string="Sales Order Item", readonly=True)
-    timesheet_invoice_type = fields.Selection(TIMESHEET_INVOICE_TYPES, string="Billable Type", readonly=True)
+    timesheet_invoice_type = fields.Selection(REPORT_TIMESHEET_INVOICE_TYPES, string="Billable Type", readonly=True)
     timesheet_invoice_id = fields.Many2one("account.move", string="Invoice", readonly=True, help="Invoice created from the timesheet")
     timesheet_revenues = fields.Monetary("Timesheet Revenues", currency_field="currency_id", readonly=True, help="Number of hours spent multiplied by the unit price per hour/day.")
     margin = fields.Monetary("Margin", currency_field="currency_id", readonly=True, help="Timesheets revenues minus the costs")
@@ -34,7 +47,20 @@ class TimesheetsAnalysisReport(models.Model):
         return super()._select() + """,
             A.order_id AS order_id,
             A.so_line AS so_line,
-            A.timesheet_invoice_type AS timesheet_invoice_type,
+            CASE
+                WHEN A.timesheet_invoice_type = 'revenues_fixed' THEN '01_revenues_fixed'
+                WHEN A.timesheet_invoice_type = 'billable_fixed' THEN '02_billable_fixed'
+                WHEN A.timesheet_invoice_type = 'timesheet_revenues' THEN '03_timesheet_revenues'
+                WHEN A.timesheet_invoice_type = 'billable_time' THEN '04_billable_time'
+                WHEN A.timesheet_invoice_type = 'revenues_milestones' THEN '05_revenues_milestones'
+                WHEN A.timesheet_invoice_type = 'billable_milestones' THEN '06_billable_milestones'
+                WHEN A.timesheet_invoice_type = 'revenues_manual' THEN '07_revenues_manual'
+                WHEN A.timesheet_invoice_type = 'billable_manual' THEN '08_billable_manual'
+                WHEN A.timesheet_invoice_type = 'non_billable' THEN '09_non_billable'
+                WHEN A.timesheet_invoice_type = 'service_revenues' THEN '10_service_revenues'
+                WHEN A.timesheet_invoice_type = 'other_revenues' THEN '11_other_revenues'
+                WHEN A.timesheet_invoice_type = 'other_costs' THEN '12_other_costs'
+            END AS timesheet_invoice_type,
             A.timesheet_invoice_id AS timesheet_invoice_id,
             CASE
                 WHEN A.order_id IS NULL OR T.service_type in ('manual', 'milestones')
