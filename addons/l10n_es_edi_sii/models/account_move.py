@@ -153,24 +153,24 @@ class AccountMove(models.Model):
         }
 
         with requests.Session() as session:
-            session.cert = company.l10n_es_sii_certificate_id
-            session.mount('https://', CertificateAdapter(ciphers=EUSKADI_CIPHERS))
-
-            client = zeep.Client(connection_vals['url'], operation_timeout=60, timeout=60, session=session)
-            if self.is_sale_document():
-                service_name = 'SuministroFactEmitidas'
-            else:
-                service_name = 'SuministroFactRecibidas'
-            if company.l10n_es_sii_test_env and not connection_vals.get('test_url'):
-                service_name += 'Pruebas'
-
-            # Establish the connection.
-            serv = client.bind('siiService', service_name)
-            if company.l10n_es_sii_test_env and connection_vals.get('test_url'):
-                serv._binding_options['address'] = connection_vals['test_url']
-
-            error_msg = None
             try:
+                session.cert = company.l10n_es_sii_certificate_id
+                session.mount('https://', CertificateAdapter(ciphers=EUSKADI_CIPHERS))
+
+                client = zeep.Client(connection_vals['url'], operation_timeout=60, timeout=60, session=session)
+                if self.is_sale_document():
+                    service_name = 'SuministroFactEmitidas'
+                else:
+                    service_name = 'SuministroFactRecibidas'
+                if company.l10n_es_sii_test_env and not connection_vals.get('test_url'):
+                    service_name += 'Pruebas'
+
+                # Establish the connection.
+                serv = client.bind('siiService', service_name)
+                if company.l10n_es_sii_test_env and connection_vals.get('test_url'):
+                    serv._binding_options['address'] = connection_vals['test_url']
+
+                error_msg = None
                 if cancel:
                     if self.is_sale_document():
                         res = serv.AnulacionLRFacturasEmitidas(header, info_list)
