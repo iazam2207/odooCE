@@ -90,29 +90,14 @@ export function getBasicServerData() {
  * @returns { {definition: Object, columns: Array<Object>}}
  */
 export function generateListDefinition(model, columns, actionXmlId, orderBy = []) {
-    const cols = [];
-    for (const name of columns) {
-        const PyModel = Object.values(SpreadsheetModels).find((m) => m._name === model);
-        cols.push({
-            name,
-            type: PyModel._fields[name].type,
-        });
-    }
     return {
-        definition: {
-            metaData: {
-                resModel: model,
-                columns,
-            },
-            searchParams: {
-                domain: [],
-                context: {},
-                orderBy,
-            },
-            name: "List",
-            actionXmlId,
-        },
-        columns: cols,
+        model,
+        columns,
+        domain: [],
+        context: {},
+        orderBy,
+        actionXmlId,
+        name: "List",
     };
 }
 

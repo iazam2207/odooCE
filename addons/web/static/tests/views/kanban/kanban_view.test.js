@@ -1689,6 +1689,7 @@ test("kanban grouped by many2one: false column is folded by default", async () =
                 </templates>
             </kanban>`,
         groupBy: ["product_id"],
+        foldedColumns: [{ name: "folded" }],
     });
 
     expect(".o_kanban_group").toHaveCount(3);
