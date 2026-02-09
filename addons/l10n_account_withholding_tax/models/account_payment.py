@@ -99,81 +99,30 @@ class AccountPayment(models.Model):
         # EXTEND account to add the withholding fields in the list.
         return super()._get_trigger_fields_to_synchronize() + ('withholding_line_ids', 'should_withhold_tax')
 
-    def _synchronize_to_moves(self, changed_fields):
-        """ Updates the synchronization in order to ensure that the entry takes into account changes in the withholding lines. """
-        # EXTEND account
-        if not any(field_name in changed_fields for field_name in self._get_trigger_fields_to_synchronize()):
-            return
+    def _prepare_move_line_vals_per_type(self, write_off_line_vals=None, force_balance=None):
+        vals = super()._prepare_move_line_vals_per_type(write_off_line_vals, force_balance)
+        if not self.should_withhold_tax or not self.withholding_line_ids:
+            return vals
 
-        withholding_payments = self.filtered(lambda payment: payment.withholding_line_ids and payment.should_withhold_tax)
-        for pay in withholding_payments:
-            liquidity_lines, counterpart_lines, write_off_lines = pay._seek_for_lines()
+        withholding_line_vals_list = self.withholding_line_ids._prepare_withholding_amls_create_values()
+        liquidity_line_vals = vals.get('liquidity_lines', [])
+        counterpart_line_vals = vals.get('counterpart_lines', [])
 
-            # Reset/update the liquidity/counterpart lines.
-            line_vals_list = pay._prepare_move_line_default_vals()
-            liquidity_line_values = line_vals_list[0]
-            counterpart_line_values = line_vals_list[1]
+        withholding_amount = sum(x['amount_currency'] for x in withholding_line_vals_list)
+        withholding_balance = sum(x['balance'] for x in withholding_line_vals_list)
 
-            # Generate the new withholding lines.
-            liquidity_line_balance = liquidity_line_values['debit'] - liquidity_line_values['credit']
-            liquidity_line_amount_currency = liquidity_line_values['amount_currency']
-            withholding_line_values_list = pay.withholding_line_ids._prepare_withholding_amls_create_values()
-            write_off_line_ids_commands = []
-            for line_values in withholding_line_values_list:
-                write_off_line_ids_commands.append(Command.create(line_values))
-                liquidity_line_balance -= line_values['balance']
-                liquidity_line_amount_currency -= line_values['amount_currency']
-            if liquidity_line_balance > 0.0:
-                liquidity_line_values['debit'] = liquidity_line_balance
-                liquidity_line_values['credit'] = 0.0
-            else:
-                liquidity_line_values['debit'] = 0.0
-                liquidity_line_values['credit'] = -liquidity_line_balance
-            liquidity_line_values['amount_currency'] = liquidity_line_amount_currency
+        liquidity_amount = sum(x['amount_currency'] for x in liquidity_line_vals) - withholding_amount
+        liquidity_balance = sum(x['balance'] for x in liquidity_line_vals) - withholding_balance
 
-            line_ids_commands = [
-                Command.update(liquidity_lines.id, liquidity_line_values) if liquidity_lines else Command.create(liquidity_line_values),
-                Command.update(counterpart_lines.id, counterpart_line_values) if counterpart_lines else Command.create(counterpart_line_values),
-            ] + [
-                Command.delete(line.id)
-                for line in write_off_lines
-            ] + write_off_line_ids_commands
+        if liquidity_line_vals:
+            liquidity_line_vals[0]['amount_currency'] = liquidity_amount
+            liquidity_line_vals[0]['balance'] = liquidity_balance
 
-            pay.move_id \
-                .with_context(skip_invoice_sync=True) \
-                .write({
-                    'name': '/',  # Set the name to '/' to allow it to be changed
-                    'date': pay.date,
-                    'partner_id': pay.partner_id.id,
-                    'currency_id': pay.currency_id.id,
-                    'partner_bank_id': pay.partner_bank_id.id,
-                    'line_ids': line_ids_commands,
-                    'journal_id': pay.journal_id.id,
-                })
+        if counterpart_line_vals:
+            counterpart_line_vals[0]['amount_currency'] = -liquidity_amount - withholding_amount
+            counterpart_line_vals[0]['balance'] = -liquidity_balance - withholding_balance
 
-        # All other payments will use the original logic
-        super(AccountPayment, self - withholding_payments)._synchronize_to_moves(changed_fields)
-
-    def _generate_move_vals(self, write_off_line_vals=None, force_balance=None, line_ids=None):
-        """ Ensure that the generated payment entry takes into account the withholding lines. """
-        # EXTEND account
-        move_vals = super()._generate_move_vals(write_off_line_vals=write_off_line_vals, force_balance=force_balance, line_ids=line_ids)
-        if not self.withholding_line_ids or not self.should_withhold_tax:
-            return move_vals
-
-        liquidity_line_values = move_vals['line_ids'][0][2]
-        liquidity_line_balance = liquidity_line_values['debit'] - liquidity_line_values['credit']
-        liquidity_line_amount_currency = liquidity_line_values['amount_currency']
-        withholding_line_values_list = self.withholding_line_ids._prepare_withholding_amls_create_values()
-        for line_values in withholding_line_values_list:
-            move_vals['line_ids'].append(Command.create(line_values))
-            liquidity_line_balance -= line_values['balance']
-            liquidity_line_amount_currency -= line_values['amount_currency']
-        liquidity_line_values['amount_currency'] = liquidity_line_amount_currency
-        if liquidity_line_balance > 0.0:
-            liquidity_line_values['debit'] = liquidity_line_balance
-            liquidity_line_values['credit'] = 0.0
-        else:
-            liquidity_line_values['debit'] = 0.0
-            liquidity_line_values['credit'] = -liquidity_line_balance
-        return move_vals
+        vals.update({
+            'writeoff_lines': withholding_line_vals_list,
+        })
+        return vals
