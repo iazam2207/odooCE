@@ -133,14 +133,27 @@ class WebsitePageConfigOptionPlugin extends Plugin {
         if (!this.isDirty) {
             return;
         }
+<<<<<<< 9c3af68c0b33bdd6778f3087c5a7b85b93315ff8
         const headerItem = this.getVisibilityItem("header");
         const breadcrumbItem = this.getVisibilityItem("breadcrumb");
 
+||||||| e43e96900919bfb18a5fec52a44612cb5c33d00e
+        const item = this.getVisibilityItem();
+=======
+>>>>>>> 63024cb5646a475ce475474eac8037c0abb2d32d
         const pageOptions = {
+<<<<<<< 9c3af68c0b33bdd6778f3087c5a7b85b93315ff8
             header_overlay: () => headerItem === "overTheContent",
             header_color: () => this.getColorValue("header", "background-color", "bg-"),
             header_text_color: () => this.getColorValue("header", "color", "text-"),
             header_visible: () => headerItem !== "hidden",
+||||||| e43e96900919bfb18a5fec52a44612cb5c33d00e
+            header_overlay: () => item === "overTheContent",
+            header_color: () => this.getColorValue("background-color", "bg-"),
+            header_text_color: () => this.getColorValue("color", "text-"),
+            header_visible: () => item !== "hidden",
+=======
+>>>>>>> 63024cb5646a475ce475474eac8037c0abb2d32d
             footer_visible: () => !this.getFooterVisibility(),
 
             breadcrumb_overlay: () => breadcrumbItem === "overTheContent",
@@ -148,6 +161,17 @@ class WebsitePageConfigOptionPlugin extends Plugin {
             breadcrumb_text_color: () => this.getColorValue("breadcrumb", "color", "text-"),
             breadcrumb_visible: () => breadcrumbItem !== "hidden",
         };
+
+        const headerEl = this.document.querySelector("#wrapwrap > header");
+        if (headerEl) {
+            const item = this.getVisibilityItem();
+            Object.assign(pageOptions, {
+                header_overlay: () => item === "overTheContent",
+                header_color: () => this.getColorValue("background-color", "bg-"),
+                header_text_color: () => this.getColorValue("color", "text-"),
+                header_visible: () => item !== "hidden",
+            });
+        }
 
         const args = {};
         for (const [pageOptionName, valueGetter] of Object.entries(pageOptions)) {
