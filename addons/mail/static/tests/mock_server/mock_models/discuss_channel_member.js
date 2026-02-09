@@ -80,6 +80,7 @@ export class DiscussChannelMember extends models.ServerModel {
             "message_unread_counter",
             "new_message_separator",
             "unpin_dt",
+            "channel_role",
         ];
     }
 
