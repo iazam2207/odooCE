@@ -18,4 +18,5 @@ export const CommandResult = {
     InvalidDataSourceType: "InvalidDataSourceType",
     InvalidDataSourceId: "InvalidDataSourceId",
     ListDefinitionUnchanged: "ListDefinitionUnchanged",
+    InvalidListDefinition: "InvalidListDefinition",
 };

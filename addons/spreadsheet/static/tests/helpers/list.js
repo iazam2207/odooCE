@@ -68,10 +68,10 @@ export async function createSpreadsheetWithList(params = {}) {
         model,
         {
             columns: params.columns || [
-                { name: "foo" },
-                { name: "bar" },
-                { name: "date" },
-                { name: "product_id" },
+                { name: "foo", string: "Foo" },
+                { name: "bar", string: "Bar" },
+                { name: "date", string: "Date" },
+                { name: "product_id", string: "Product" },
             ],
             model: params.model || "partner",
             linesNumber: params.linesNumber,

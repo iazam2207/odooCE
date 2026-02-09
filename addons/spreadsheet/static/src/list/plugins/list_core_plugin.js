@@ -7,7 +7,7 @@ const { getMaxObjectId, deepEquals, deepCopy } = helpers;
 /**
  * @typedef {Object} ListColumn
  * @property {string} name The technical field path of the column
- * @property {string} [string] The custom display name of the column
+ * @property {string} string The custom display name of the column
  * @property {boolean} [hidden] Whether the column is hidden or not
  */
 
@@ -16,7 +16,6 @@ const { getMaxObjectId, deepEquals, deepCopy } = helpers;
  * @property {Array<ListColumn>} columns
  * @property {Object} context
  * @property {Array<Array<string>>} domain
- * @property {string} id The id of the list
  * @property {string} model The technical name of the model we are listing
  * @property {string} name Name of the list
  * @property {Array<string>} orderBy
@@ -54,8 +53,7 @@ export class ListCorePlugin extends OdooCorePlugin {
                 if (this.lists[cmd.listId]) {
                     return CommandResult.ListIdDuplicated;
                 }
-                return this._checkListDefinition(cmd.definition);
-            // break;
+                return this._checkDefinition(cmd.definition);
             case "DUPLICATE_ODOO_LIST":
                 if (!this.lists[cmd.listId]) {
                     return CommandResult.ListIdNotFound;
@@ -79,7 +77,7 @@ export class ListCorePlugin extends OdooCorePlugin {
                 if (deepEquals(this.lists[cmd.listId], cmd.list)) {
                     return CommandResult.ListDefinitionUnchanged;
                 }
-                return this._checkListDefinition(cmd.definition);
+                return this._checkDefinition(cmd.list);
             case "UPDATE_ODOO_LIST_DOMAIN":
                 if (!(cmd.listId in this.lists)) {
                     return CommandResult.ListIdNotFound;
@@ -301,7 +299,15 @@ export class ListCorePlugin extends OdooCorePlugin {
         }
     }
 
-    _checkDefinition(definition) {}
+    _checkDefinition(definition) {
+        if (
+            !definition.columns ||
+            definition.columns.some((column) => !column.name || !column.string)
+        ) {
+            return CommandResult.InvalidListDefinition;
+        }
+        return CommandResult.Success;
+    }
 
     // ---------------------------------------------------------------------
     // Import/Export
