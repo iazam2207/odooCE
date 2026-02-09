@@ -96,6 +96,7 @@ class FleetVehicle(models.Model):
         return super().create(vals_list)
 
     def write(self, vals):
+        print(">> HR FLEET WRITE()")
         self._update_create_write_vals(vals)
         if 'driver_employee_id' in vals:
             for vehicle in self:

@@ -8,9 +8,12 @@ class FleetVehicleAssignationLog(models.Model):
 
     driver_employee_id = fields.Many2one('hr.employee', string='Driver (Employee)', compute='_compute_driver_employee_id', store=True, readonly=False)
     attachment_number = fields.Integer('Number of Attachments', compute='_compute_attachment_number')
+    driver_employee_date_start = fields.Date(string="Drier Employee Start Date")
+    driver_employee_date_end = fields.Date(string="Driver Employee End Date")
 
     @api.depends('driver_id')
     def _compute_driver_employee_id(self):
+        print(f">>> HR_FLEET: _compute_driver_employee_id()")
         employees_by_partner_id_and_company_id = self.env['hr.employee']._read_group(
             domain=[('work_contact_id', 'in', self.driver_id.ids)],
             groupby=['work_contact_id', 'company_id'],
@@ -22,6 +25,7 @@ class FleetVehicleAssignationLog(models.Model):
         for log in self:
             employees = employees_by_partner_id_and_company_id.get((log.driver_id, log.vehicle_id.company_id))
             log.driver_employee_id = employees[0] if employees else False
+            log.driver_employee_date_start = log.date_start
 
     def _compute_attachment_number(self):
         attachment_data = self.env['ir.attachment']._read_group([
@@ -30,6 +34,17 @@ class FleetVehicleAssignationLog(models.Model):
         attachment = dict(attachment_data)
         for doc in self:
             doc.attachment_number = attachment.get(doc.id, 0)
+
+    '''@api.depends('driver_employee_id')
+    def _compute_driver_employee_dates(self):
+        print(f">>> HR_FLEET: _compute_driver_employee_dates()")
+        for log in self:
+            if log.driver_employee_id:
+                log.driver_employee_date_start = log.date_start or fields.Date.today()
+                log.driver_employee_date_end = log.driver_employee_date_end or False
+            else:
+                log.driver_employee_date_start = False
+                log.driver_employee_date_end = False'''
 
     def action_get_attachment_view(self):
         self.ensure_one()
