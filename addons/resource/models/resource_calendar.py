@@ -90,7 +90,7 @@ class ResourceCalendar(models.Model):
             if not calendar.get('attendance_ids', None):
                 company_id = calendar.get('company_id', self.env.company.id)
                 company = self.env['res.company'].browse(company_id)
-                if 'schedule_type' in calendar and calendar['schedule_type'] == 'fixed':
+                if 'schedule_type' not in calendar or calendar['schedule_type'] == 'fixed':
                     if company.resource_calendar_id and company.resource_calendar_id.schedule_type == "fixed":
                         calendar["attendance_ids"] = self._get_default_attendance_ids(company)
                     else:
@@ -116,7 +116,6 @@ class ResourceCalendar(models.Model):
                 continue
             company_calendar = calendar.company_id.resource_calendar_id
             if company_calendar and company_calendar.schedule_type == "fixed":
-                print("BOOM")
                 calendar.update({
                     'attendance_ids': [(5, 0, 0)] + [
                         (0, 0, attendance._copy_attendance_vals()) for attendance in company_calendar.attendance_ids],
@@ -130,7 +129,7 @@ class ResourceCalendar(models.Model):
                     (0, 0, leave._copy_leave_vals()) for leave in calendar.company_id.resource_calendar_id.global_leave_ids],
             })
 
-    @api.depends('attendance_ids', 'attendance_ids.date')
+    @api.depends('attendance_ids.date', 'attendance_ids.dayofweek', 'schedule_type')
     def _compute_days_per_week(self):
         for calendar in self:
             attendances = calendar._get_global_attendances()
@@ -145,9 +144,9 @@ class ResourceCalendar(models.Model):
         """ Compute the average hours per day.
             Cannot directly depend on hours_per_week because of rounding issues. """
         for calendar in self:
-            calendar.hours_per_day = float_round(calendar.hours_per_week / calendar.days_per_week if calendar.days_per_week else 0.0, precision_digits=2)
+            calendar.hours_per_day = float_round((calendar.hours_per_week / calendar.days_per_week) if calendar.days_per_week else 0.0, precision_digits=2)
 
-    @api.depends('attendance_ids', 'attendance_ids.date', 'attendance_ids.duration_hours')
+    @api.depends('attendance_ids.date', 'attendance_ids.duration_hours', 'schedule_type')
     def _compute_hours_per_week(self):
         """ Compute the average hours per week """
         for calendar in self:
@@ -254,9 +253,8 @@ class ResourceCalendar(models.Model):
             start = min(start, low.replace(tzinfo=UTC))
             end = max(end, high.replace(tzinfo=UTC))
         # Generate once with utc as timezone
-        days = rrule(DAILY, start.date(), until=end.date())
         base_result = []
-        for day in days:
+        for day in rrule(DAILY, start.date(), until=end.date()):
             attendances = attendances_per_day[day.date()]
 
             # If all attendance lines are duration based, compute correct intervals
@@ -581,8 +579,7 @@ class ResourceCalendar(models.Model):
         return interval_dt(work_intervals[0]) if work_intervals else None
 
     def _get_global_attendances(self):
-        return self.attendance_ids.filtered(lambda attendance: not attendance.display_type
-            and (attendance.date if self.schedule_type == 'variable' else not attendance.date))
+        return self.attendance_ids.filtered(lambda attendance: not attendance.display_type)
 
     def _get_unusual_days(self, start_dt, end_dt, company_id=False, resource=None):
         if self:
@@ -778,10 +775,10 @@ class ResourceCalendar(models.Model):
         self.ensure_one()
         result = defaultdict(lambda: self.env['resource.calendar.attendance'])
 
+        attendances = self._get_global_attendances()
         if domain:
             attendances = self.attendance_ids.filtered_domain(domain)
-
-        if not (attendances := self._get_global_attendances()):
+        if not attendances:
             return result
 
         if self.schedule_type == 'variable':
