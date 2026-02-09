@@ -391,7 +391,12 @@ class ResourceCalendar(models.Model):
             ('resource_id', 'in', [False] + [r.id for r in all_resources]),
             ('date_from', '<=', end_dt.astimezone(UTC).replace(tzinfo=None)),
             ('date_to', '>=', start_dt.astimezone(UTC).replace(tzinfo=None)),
+<<<<<<< eb2ca3bda616d62f0f92be9cc919abb0d453c7d9
             ('company_id', 'in', [False] + ([r.company_id.id for r in all_resources if r.company_id] or [self.company_id.id])),
+||||||| 089bf591838b3efe27aeada56602e48a325bf665
+            ('company_id', 'in', [False] + ([r.company_id.id for r in resources_list if r.company_id] or [self.company_id.id])),
+=======
+>>>>>>> fc5c38d2a80fee0117ec4f22641ec5cc0a455bb9
         ]
 
         # retrieve leave intervals in (start_dt, end_dt)
