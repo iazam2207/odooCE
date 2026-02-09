@@ -22,8 +22,8 @@ registry.category("web_tour.tours").add('totportal_tour_setup', {
     content: "Check the wizard has opened",
     trigger: '.o_auth_totp_enable_2FA',
 }, {
-    content: "Get secret from collapsed div",
-    trigger: 'a:contains("Cannot scan it?")',
+    content: "Get secret from input",
+    trigger: '.o_field_copy button:contains("Copy")',
 },
 {
     trigger: `span[name="secret"]:hidden`,

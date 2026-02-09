@@ -6,6 +6,11 @@ export class InputConfirmationDialog extends ConfirmationDialog {
         ...ConfirmationDialog.props,
         onInput: { type: Function, optional: true },
     };
+    static defaultProps = {
+        ...ConfirmationDialog.defaultProps,
+        size: "md",
+        titleClasses: "fs-4",
+    };
     static template = "portal.InputConfirmationDialog";
 
     setup() {

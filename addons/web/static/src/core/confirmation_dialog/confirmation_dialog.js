@@ -24,6 +24,7 @@ export class ConfirmationDialog extends Component {
             },
             optional: true,
         },
+        titleClasses: { type: String, optional: true },
         size: { type: String, optional: true },
         body: { type: String, optional: true },
         confirm: { type: Function, optional: true },
