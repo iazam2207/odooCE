@@ -342,7 +342,7 @@ class AccountEdiXmlUBL21Zatca(models.AbstractModel):
         """
         final_line_vals = []
         for line_vals in vals['vals']['line_vals']:
-            if line_vals['price_vals']['price_amount'] >= 0:
+            if line_vals['price_vals']['price_amount'] >= 0 and line_vals['line_quantity'] >= 0:
                 final_line_vals.append(line_vals)
         vals['vals'][('line_vals')] = final_line_vals
 
@@ -429,7 +429,7 @@ class AccountEdiXmlUBL21Zatca(models.AbstractModel):
             # irrespective of whether they are down-payment lines.
             line_vals['tax_total_vals'][0].pop('tax_subtotal_vals', None)
         line_vals['tax_total_vals'][0]['total_amount_sa'] = total_amount_sa
-        line_vals['line_quantity'] = abs(line_vals['line_quantity'])
+        line_vals['line_quantity'] = line_vals['line_quantity']
         line_vals['line_extension_amount'] = extension_amount
 
         return line_vals
