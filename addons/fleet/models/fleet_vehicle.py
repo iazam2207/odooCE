@@ -407,19 +407,10 @@ class FleetVehicle(models.Model):
             new_driver_id = vals['driver_id']
             vehicles_to_update = self.filtered(lambda v: v.driver_id.id != new_driver_id)
             if vehicles_to_update:
-                for v in vehicles_to_update:
-                    print(f">> Vehicle: {v.name}")
                 self.env['fleet.vehicle.assignation.log'].search([
                     ('vehicle_id', 'in', vehicles_to_update.ids),
                     ('date_end', '=', False)
-                ]).write({'date_end': fields.Date.today()})
-
-                x = self.env['fleet.vehicle.assignation.log'].search([
-                    ('vehicle_id', 'in', vehicles_to_update.ids),
-                ])
-
-                for vx in x:
-                    print(f"vehicle: {vx.vehicle_id.name}, driver: {vx.driver_id.name}, start: {vx.date_start}, end: {vx.date_end}") 
+                ]).write({'date_end': fields.Date.today(), 'driver_employee_date_end': fields.Date.today()})
                 if new_driver_id:
                     for vehicle in vehicles_to_update:
                         vehicle.create_driver_history(vals)
