@@ -230,7 +230,9 @@ class SetClassRangeAction extends BuilderAction {
                 editingElement.classList.remove(className);
             }
         }
-        editingElement.classList.add(classNames[index]);
+        if (classNames[index]) {
+            editingElement.classList.add(classNames[index]);
+        }
     }
 }
 
