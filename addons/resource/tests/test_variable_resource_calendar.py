@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from odoo.tests.common import TransactionCase
+from odoo.exceptions import UserError
 
 
 class TestVariableResourceCalendar(TransactionCase):
@@ -259,3 +260,36 @@ class TestVariableResourceCalendar(TransactionCase):
 
         attendance.date = False
         self.assertEqual(attendance.dayofweek, '1', "Attendance with date removed should keep the manually set dayofweek")
+
+    def test_attendance_unlinking(self):
+        calendar = self.env['resource.calendar'].create({
+            'name': 'Test Attendance Unlinking',
+            'schedule_type': 'fixed',
+        })
+        self.assertGreaterEqual(len(calendar.attendance_ids), 5, "Should have default attendances created.")
+
+        calendar.schedule_type = 'variable'
+        self.assertEqual(len(calendar.attendance_ids), 0, "Changing schedule type should unlink attendances of the other type")
+
+        self.env['resource.calendar.attendance'].create({
+            'calendar_id': calendar.id,
+            'date': date(2025, 1, 1),
+            'hour_from': 8,
+            'hour_to': 17,
+        })
+        calendar.schedule_type = 'fixed'
+        self.assertEqual(len(calendar.attendance_ids), 0, "Changing schedule type should unlink attendances of the other type")
+
+        calendar = self.env['resource.calendar'].create({
+            'name': 'Test Attendance Unlinking 2',
+            'schedule_type': 'variable',
+        })
+        self.assertEqual(len(calendar.attendance_ids), 0, "Variable calendar should not have default attendances created.")
+
+        with self.assertRaises(UserError, msg="Should not be able to create fixed attendance on variable calendar"):
+            self.env['resource.calendar.attendance'].create({
+                'calendar_id': calendar.id,
+                'dayofweek': '1',
+                'hour_from': 8,
+                'hour_to': 17,
+            })

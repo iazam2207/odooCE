@@ -12,7 +12,7 @@ from dateutil.rrule import DAILY, rrule
 from odoo import api, fields, models
 from odoo.exceptions import UserError
 from odoo.fields import Command, Domain
-from odoo.tools import float_compare, ormcache
+from odoo.tools import float_compare
 from odoo.tools.date_utils import float_to_time, localized, to_timezone
 from odoo.tools.float_utils import float_round
 from odoo.tools.intervals import Intervals
@@ -37,13 +37,6 @@ class ResourceCalendar(models.Model):
         res = super().default_get(fields)
         if not res.get('name') and res.get('company_id'):
             res['name'] = self.env._('Working Hours of %s', self.env['res.company'].browse(res['company_id']).name)
-        if 'attendance_ids' in fields and not res.get('attendance_ids'):
-            company_id = res.get('company_id', self.env.company.id)
-            company = self.env['res.company'].browse(company_id)
-            if company.resource_calendar_id and company.resource_calendar_id.schedule_type == "fixed":
-                res["attendance_ids"] = self._get_default_attendance_ids(company)
-            else:
-                res["attendance_ids"] = self._get_default_attendance_ids()
         if 'full_time_required_hours' in fields and not res.get('full_time_required_hours'):
             company_id = res.get('company_id', self.env.company.id)
             company = self.env['res.company'].browse(company_id)
@@ -85,22 +78,31 @@ class ResourceCalendar(models.Model):
     schedule_type = fields.Selection([
         ('fixed', 'Fixed'),
         ('variable', 'Variable')],
-        string='Calendar Type', default='fixed', required=True, inverse="_inverse_schedule_type")
+        string='Calendar Type', default='fixed', required=True)
 
     # --------------------------------------------------
     # Compute Methods
     # --------------------------------------------------
 
-    # TODO: Not really possible because of ORM check before unlink.
-    # @api.constrains('attendance_ids', 'attendance_ids.date')
-    # def _check_attendance_ids_type(self):
-    #     for calendar in self:
-    #         fixed_attendances = calendar.attendance_ids.filtered(lambda a: not a.date)
-    #         variable_attendances = calendar.attendance_ids.filtered(lambda a: a.date)
-    #         if calendar.schedule_type == 'fixed' and variable_attendances:
-    #             raise UserError(self.env._("You cannot add date specific attendances on a fixed schedule type calendar."))
-    #         if calendar.schedule_type == 'variable' and fixed_attendances:
-    #             raise UserError(self.env._("You cannot add weekday based attendances on a variable schedule type calendar."))
+    @api.model_create_multi
+    def create(self, vals_list):
+        for calendar in vals_list:
+            if not calendar.get('attendance_ids', None):
+                company_id = calendar.get('company_id', self.env.company.id)
+                company = self.env['res.company'].browse(company_id)
+                if 'schedule_type' in calendar and calendar['schedule_type'] == 'fixed':
+                    if company.resource_calendar_id and company.resource_calendar_id.schedule_type == "fixed":
+                        calendar["attendance_ids"] = self._get_default_attendance_ids(company)
+                    else:
+                        calendar["attendance_ids"] = self._get_default_attendance_ids()
+        return super().create(vals_list)
+
+    def write(self, vals):
+        if 'schedule_type' in vals:
+            for calendar in self:
+                if calendar.schedule_type != vals['schedule_type']:
+                    calendar.attendance_ids = [(5, 0, 0)]
+        super().write(vals)
 
     @api.depends('hours_per_week', 'company_id.resource_calendar_id.hours_per_week')
     def _compute_full_time_required_hours(self):
@@ -114,6 +116,7 @@ class ResourceCalendar(models.Model):
                 continue
             company_calendar = calendar.company_id.resource_calendar_id
             if company_calendar and company_calendar.schedule_type == "fixed":
+                print("BOOM")
                 calendar.update({
                     'attendance_ids': [(5, 0, 0)] + [
                         (0, 0, attendance._copy_attendance_vals()) for attendance in company_calendar.attendance_ids],
@@ -207,15 +210,6 @@ class ResourceCalendar(models.Model):
                 if count > 0: return True
         return False
 
-    def _inverse_schedule_type(self):
-        for calendar in self:
-            if not calendar.id:
-                continue
-            if calendar.schedule_type == "fixed":
-                calendar.attendance_ids.filtered(lambda a: a.date).unlink()
-            else:
-                calendar.attendance_ids.filtered(lambda a: not a.date).unlink()
-
     # --------------------------------------------------
     # Overrides
     # --------------------------------------------------
@@ -267,8 +261,8 @@ class ResourceCalendar(models.Model):
 
             # If all attendance lines are duration based, compute correct intervals
             if all(att.duration_based for att in attendances):
-                day_all_duration_based_attendances = all_duration_based_attendances.filtered(lambda att: int(att.dayofweek) == day.weekday())
-                day_duration_based_attendances = duration_based_attendances.filtered(lambda att: int(att.dayofweek) == day.weekday())
+                day_all_duration_based_attendances = all_duration_based_attendances._get_attendances_on_date(day)
+                day_duration_based_attendances = duration_based_attendances._get_attendances_on_date(day)
                 total_hours = sum(day_all_duration_based_attendances.mapped('duration_hours'))
                 hours_per_attendance = {}
                 current_hour_from = 12 - total_hours / 2
@@ -780,7 +774,6 @@ class ResourceCalendar(models.Model):
     def _get_duration_based_work_hours_on_date(self, date):
         return sum(self._get_global_attendances()._get_attendances_on_date(date).mapped('duration_hours'))
 
-    @ormcache('self.id', 'date_from', 'date_to', 'self.attendance_ids')
     def _get_working_hours(self, date_from, date_to, domain=None):
         self.ensure_one()
         result = defaultdict(lambda: self.env['resource.calendar.attendance'])
