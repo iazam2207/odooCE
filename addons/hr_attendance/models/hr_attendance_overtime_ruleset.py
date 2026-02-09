@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import models, fields
+from odoo import models, fields, api
 
 
 class HrAttendanceOvertimeRuleset(models.Model):
@@ -15,6 +15,7 @@ class HrAttendanceOvertimeRuleset(models.Model):
         'res.country',
         default=lambda self: self.env.company.country_id,
     )
+    allowed_country_ids = fields.Many2many('res.country', compute='_compute_allowed_country_ids')
     rate_combination_mode = fields.Selection([
             ('max', "Maximum Rate"),
             ('sum', "Sum of all rates"),
@@ -82,3 +83,9 @@ class HrAttendanceOvertimeRuleset(models.Model):
     def copy_data(self, default=None):
         vals_list = super().copy_data(default=default)
         return [dict(vals, name=self.env._("%s (copy)", ruleset.name)) for ruleset, vals in zip(self, vals_list)]
+
+    @api.depends_context('allowed_company_ids')
+    def _compute_allowed_country_ids(self):
+        for record in self:
+            allowed_companies = self.env.companies
+            record.allowed_country_ids = allowed_companies.mapped('country_id')
