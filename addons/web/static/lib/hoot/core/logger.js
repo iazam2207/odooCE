@@ -10,7 +10,7 @@ import { urlParams } from "./url";
 
 const {
     console: {
-        debug: $debug,
+        // debug: $debug,
         dir: $dir,
         error: $error,
         groupCollapsed: $groupCollapsed,
@@ -22,6 +22,7 @@ const {
     },
     Object: { entries: $entries, getOwnPropertyDescriptors: $getOwnPropertyDescriptors },
 } = globalThis;
+const $debug = $log;
 
 //-----------------------------------------------------------------------------
 // Internal
