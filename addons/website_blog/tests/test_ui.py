@@ -144,3 +144,30 @@ class TestWebsiteBlogUi(odoo.tests.HttpCase, TestWebsiteBlogCommon):
 
     def test_blog_posts_dynamic_snippet_options(self):
         self.start_tour(self.env['website'].get_client_action_url('/'), 'blog_posts_dynamic_snippet_options', login='admin')
+
+    def test_next_article(self):
+        Blog = self.env['blog.blog'].create({'name': 'Blog Test'})
+        blog_data = {
+            'blog_id': Blog.id,
+            'is_published': True,
+        }
+        self.env['blog.post'].create([{
+            'name': "Post Test 1",
+            **blog_data,
+        },
+        {
+            'name': "Post Test 2",
+            **blog_data,
+        },
+        {
+            'name': "Post Test 3",
+            'blog_id': blog_data['blog_id'],
+            'is_published': False,
+        },
+        {
+            'name': "Post Test 4",
+            **blog_data,
+            'recommended_next_post_id': self.env['blog.post'].search([('name', '=', 'Post Test 3')]).id,
+        }])
+        self.start_tour("/blog", "check_blog_next_article_with_admin", login="admin")
+        self.start_tour("/blog", "check_blog_next_article_with_user")
