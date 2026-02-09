@@ -2,6 +2,7 @@ import { Component, onWillStart, useState } from "@odoo/owl";
 import { useSelfOrder } from "@pos_self_order/app/services/self_order_service";
 import { rpc } from "@web/core/network/rpc";
 import { isValidEmail } from "@point_of_sale/utils";
+import { serializeDateTime } from "@web/core/l10n/dates";
 import { useService } from "@web/core/utils/hooks";
 
 const { DateTime } = luxon;
@@ -57,9 +58,9 @@ export class PresetInfoPopup extends Component {
         }
 
         if (this.preset.needsSlot && this.state.selectedSlot) {
-            this.selfOrder.currentOrder.preset_time = DateTime.fromSQL(this.state.selectedSlot)
-                .toUTC()
-                .toFormat("yyyy-MM-dd HH:mm:ss");
+            this.selfOrder.currentOrder.preset_time = serializeDateTime(
+                DateTime.fromSQL(this.state.selectedSlot)
+            );
         }
 
         this.props.callback(this.state);
