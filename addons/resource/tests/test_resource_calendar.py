@@ -128,3 +128,27 @@ class TestResourceCalendar(TransactionCase):
             duration_company_1,
             {'days': 1.0, 'hours': 8.0},
         )
+
+    def test_change_schedule_type(self):
+        calendar = self.env['resource.calendar'].create({
+            'name': 'Test Calendar',
+            'schedule_type': 'fixed',
+        })
+        self.assertTrue(calendar.attendance_ids)
+
+        calendar.schedule_type = 'variable'
+        self.assertFalse(calendar.attendance_ids)
+
+        my_attendance = self.env['resource.calendar.attendance'].create({
+            'calendar_id': calendar.id,
+            'date': datetime(2026, 2, 5),
+            'hour_from': 9.0,
+            'hour_to': 17.0,
+        })
+        self.assertIn(my_attendance, calendar.attendance_ids)
+
+        calendar.schedule_type = 'variable'
+        self.assertIn(my_attendance, calendar.attendance_ids)
+
+        calendar.schedule_type = 'fixed'
+        self.assertNotIn(my_attendance, calendar.attendance_ids)
