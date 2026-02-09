@@ -436,11 +436,7 @@ class HrWorkEntryType(models.Model):
         employee = self.env["hr.employee"]._get_contextual_employee()
         if not employee:
             return defaultdict(list)
-        domain = [
-            '|',
-            ('company_id', 'in', self.env.context.get('allowed_company_ids')),
-            ('company_id', '=', False),
-        ]
+        domain = []
         if not hidden_allocations:
             domain.append(('hide_on_dashboard', '=', False))
         work_entry_types = self.search(domain, order='id')
