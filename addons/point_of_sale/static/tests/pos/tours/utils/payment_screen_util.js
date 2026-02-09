@@ -107,13 +107,14 @@ export function clickPaymentline(name, amount) {
         },
     ];
 }
-export function clickInvoiceButton() {
+export function clickInvoiceButton(isHighlighted = true) {
     return [
         {
             content: "click invoice button",
             trigger: ".payment-buttons .js_invoice",
             run: "click",
         },
+        ...(isHighlighted ? isInvoiceButtonChecked() : isInvoiceButtonUnchecked()),
     ];
 }
 export function clickValidate() {
