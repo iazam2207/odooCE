@@ -93,6 +93,15 @@ class AccountMove(models.Model):
             })
         return super().button_draft()
 
+    def _recompute_cash_rounding_lines(self):
+        self.ensure_one()
+        if self.reversed_entry_id:
+            pos_orders = self.reversed_entry_id.sudo().pos_order_ids.filtered('config_id.only_round_cash_method')
+            for order in pos_orders:
+                if not any(p.payment_method_id.is_cash_count for p in order.payment_ids):
+                    return
+        super()._recompute_cash_rounding_lines()
+
 
 class AccountMoveLine(models.Model):
     _inherit = 'account.move.line'
