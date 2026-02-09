@@ -365,7 +365,7 @@ class AccountMove(models.Model):
         'move_id',
         string='Invoice lines',
         copy=False,
-        domain=[('display_type', 'in', ('product', 'line_section', 'line_subsection', 'line_note'))],
+        domain=[('display_type', 'in', ('product', 'downpayment', 'line_section', 'line_subsection', 'line_note'))],
     )
 
     # === Date fields === #
@@ -7138,7 +7138,7 @@ class AccountMove(models.Model):
         ''' Return true if the invoice is a downpayment.
         Down-payments can be created from a sale order. This method is overridden in the sale order module.
         '''
-        return False
+        return all(line.display_type == 'downpayment' for line in self.invoice_line_ids) if self.invoice_line_ids else False
 
     def _refunds_origin_required(self):
         return False
