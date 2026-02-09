@@ -35,7 +35,7 @@ export class Attachment extends FileModelMixin(Record) {
     create_date;
 
     get isDeletable() {
-        return true;
+        return this.originThread.hasWriteAccess;
     }
 
     get monthYear() {
