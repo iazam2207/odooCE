@@ -10,7 +10,7 @@ import { urlParams } from "./url";
 
 const {
     console: {
-        debug: $debug,
+        // debug: $debug,
         dir: $dir,
         error: $error,
         groupCollapsed: $groupCollapsed,
@@ -22,6 +22,7 @@ const {
     },
     Object: { entries: $entries, getOwnPropertyDescriptors: $getOwnPropertyDescriptors },
 } = globalThis;
+const $debug = $log;
 
 //-----------------------------------------------------------------------------
 // Internal
@@ -203,16 +204,7 @@ class Logger {
         if (!this.canLog("tests")) {
             return;
         }
-        const { fullName, lastResults } = test;
-        $log(
-            ...styledArguments([
-                `Test ${stringify(fullName)} passed (assertions:`,
-                lastResults.counts.assertion || 0,
-                `/ time:`,
-                lastResults.duration,
-                `ms)`,
-            ])
-        );
+        $log(...styledArguments([`Running test ${stringify(test.fullName)}`]));
     }
     /**
      * @param {[label: string, color: string]} prefix
