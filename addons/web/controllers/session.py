@@ -10,8 +10,9 @@ import odoo
 import odoo.modules.registry
 from odoo.exceptions import AccessError
 from odoo.http import Controller, request, route
+from odoo.http.response import Response
 from odoo.http.router import db_filter
-from odoo.http.session import authenticate, logout, touch
+from odoo.http.session import authenticate, logout, touch, update_device_fingerprint
 
 _logger = logging.getLogger(__name__)
 
@@ -91,3 +92,10 @@ class Session(Controller):
     def session_identity_check(self, **kwargs):
         """ JSON route used to receive the authentication form sent by the user. """
         return request.env['ir.http']._check_identity(kwargs)
+
+    @route('/web/session/fingerprint/check', type='http', auth='user', methods=['POST'], check_identity=False, csrf=False)
+    def session_fingerprint_check(self):
+        """ HTTP route used to receive the fingerprint of the current device. """
+        fingerprint = request.httprequest.data.decode()
+        is_trusted = update_device_fingerprint(request.session, request, fingerprint)
+        return Response(status=204 if is_trusted else 401)
