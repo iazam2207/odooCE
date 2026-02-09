@@ -2,12 +2,12 @@
 import re
 
 from markupsafe import Markup, escape_silent
-from lxml import etree
+from lxml import etree, html
 from odoo import models
 
 from odoo.addons.base.models.ir_qweb import indent_code, QwebContent
 
-FIRST_TAG_REGEXP = re.compile(r'^([\n ]*)<([A-Za-z_][^>]*)>', flags=re.MULTILINE)
+FIRST_TAG_REGEXP = re.compile(r'^<\w[^>]*>', flags=re.MULTILINE)
 
 
 class IrQweb(models.AbstractModel):
@@ -88,20 +88,13 @@ class IrQweb(models.AbstractModel):
         return code
 
     def _insert_snippet_key_at_running_time(self, call_result: QwebContent, snippet_key, snippet_name):
-        call_result = str(call_result)  # force the content evaluation
-
-        first_tag_match = FIRST_TAG_REGEXP.search(call_result)
-        if first_tag_match:
-            space = first_tag_match.group(1)
-            first_tag = first_tag_match.group(2)
-            rest = call_result[len(first_tag_match.group(0)):]
-            insertion = ''
-            if ' data-snippet=' not in first_tag:
-                insertion = f" data-snippet={snippet_key.split('.', 1)[-1]!r}"
-            if snippet_name and ' data-name=' not in first_tag:
-                insertion += f" data-name={snippet_name!r}"
-            return f"{space}<{first_tag}{insertion}>{rest}"
-        return call_result
+        content = str(call_result).strip()
+        root = html.fromstring(content)
+        if not root.get('data-snippet'):
+            root.set('data-snippet', snippet_key.split('.', 1)[-1])
+        if snippet_name and not root.get('data-name'):
+            root.set('data-name', snippet_name)
+        return etree.tostring(root, encoding='unicode', method='html')
 
     def _compile_directive_install(self, el, compile_context, indent):
         key = el.attrib.pop('t-install')
