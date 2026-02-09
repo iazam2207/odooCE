@@ -43,7 +43,6 @@ class AccountMove(models.Model):
             ('sent', "Sent"),
         ],
         string="Spain SII Status",
-        compute="_compute_l10n_es_edi_sii_status",
         copy=False,
         tracking=True,
     )
@@ -66,11 +65,6 @@ class AccountMove(models.Model):
                                            and move.company_id.l10n_es_sii_tax_agency \
                                            and has_tax
 
-    @api.depends('state', 'l10n_es_edi_is_required')
-    def _compute_l10n_es_edi_sii_status(self):
-        for record in self:
-            record.l10n_es_edi_sii_state = 'to_send' if record.l10n_es_edi_is_required else False
-
     def _l10n_es_is_dua(self):
         self.ensure_one()
         return any(t.l10n_es_type == 'dua' for t in self.invoice_line_ids.tax_ids.flatten_taxes_hierarchy())
@@ -82,19 +76,21 @@ class AccountMove(models.Model):
             grouping_key_generator=grouping_key_generator,
         )
 
-    def button_draft(self):
-        self.filtered(lambda m: m.l10n_es_edi_sii_state == 'sent').l10n_es_edi_sii_state = False
-        return super().button_draft()
-
     def action_l10n_es_send_sii(self):
         self.ensure_one()
-        self._send_sii_invoice()
+        self._send_l10n_es_invoice()
         return {
             'type': 'ir.actions.client',
             'tag': 'soft_reload',
         }
 
-    def _send_sii_invoice(self, cancel=False):
+    def _post(self, soft=True):
+        # EXTENDS 'account'
+        res = super()._post(soft=soft)
+        self.filtered('l10n_es_edi_is_required').l10n_es_edi_sii_state = 'to_send'
+        return res
+
+    def _send_l10n_es_invoice(self, cancel=False):
         self.ensure_one()
         company = self.company_id
         # Clear previous error before retry
@@ -299,7 +295,7 @@ class AccountMove(models.Model):
                                         "the response.  Make sure it is not because of a wrong configuration."))
 
             elif respl.CodigoErrorRegistro == 1117 and not self.env.context.get('error_1117'):
-                return self.with_context(error_1117=True)._send_sii_invoice(cancel=cancel)
+                return self.with_context(error_1117=True)._send_l10n_es_invoice(cancel=cancel)
 
             else:
                 results[inv] = {
@@ -308,6 +304,7 @@ class AccountMove(models.Model):
                 }
 
         return results
+
     # -------------------------------------------------------------------------
     # JSON GENERATION & HELPERS
     # -------------------------------------------------------------------------

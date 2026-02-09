@@ -25,7 +25,7 @@ class AccountMoveSend(models.AbstractModel):
 
         for invoice, invoice_data in invoices_data.items():
             if 'es_edi_sii' in invoice_data['extra_edis']:
-                res = invoice._send_sii_invoice()
+                res = invoice._send_l10n_es_invoice()
                 if res.get(invoice, {}).get('error'):
                     invoice_data['error'] = {
                         'error_title': self.env._("Error when sending the invoice to SII"),
