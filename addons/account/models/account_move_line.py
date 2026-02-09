@@ -3697,6 +3697,5 @@ class AccountMoveLine(models.Model):
 
     def _get_downpayment_lines(self):
         ''' Return the downpayment move lines associated with the move line.
-        This method is overridden in the sale order module.
         '''
-        return self.env['account.move.line']
+        return self.move_id.line_ids.filtered(lambda line: line.display_type == 'downpayment') if self.move_id._is_downpayment() else self.env['account.move.line']
