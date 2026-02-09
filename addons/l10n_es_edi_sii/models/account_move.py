@@ -24,6 +24,7 @@ BIZKAIA_TEST_BASE_URL = "https://pruapps.bizkaia.eus/SSII-FACT/ws"
 GIPUZKOA_BASE_URL = "https://egoitza.gipuzkoa.eus/ogasuna/sii/ficheros/v1.1"
 GIPUZKOA_TEST_BASE_URL = "https://sii-prep.egoitza.gipuzkoa.eus/JBS/HACI/SSII-FACT/ws"
 
+
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
@@ -69,13 +70,6 @@ class AccountMove(models.Model):
         self.ensure_one()
         return any(t.l10n_es_type == 'dua' for t in self.invoice_line_ids.tax_ids.flatten_taxes_hierarchy())
 
-    def _l10n_es_prepare_tax_details(self, filter_to_apply=None, filter_invl_to_apply=None, grouping_key_generator=None):
-        return self._prepare_invoice_aggregated_taxes(
-            filter_invl_to_apply=filter_invl_to_apply,
-            filter_tax_values_to_apply=filter_to_apply,
-            grouping_key_generator=grouping_key_generator,
-        )
-
     def action_l10n_es_send_sii(self):
         self.ensure_one()
         self._send_l10n_es_invoice()
@@ -92,25 +86,9 @@ class AccountMove(models.Model):
 
     def _send_l10n_es_invoice(self, cancel=False):
         self.ensure_one()
-        company = self.company_id
         # Clear previous error before retry
         if self.l10n_es_edi_sii_error:
             self.l10n_es_edi_sii_error = False
-
-        # Certificate check
-        if not company.l10n_es_sii_certificate_id:
-            self.l10n_es_edi_sii_error = self.env._(
-                "Please configure the certificate for SII."
-            )
-            return {self: {'blocking_level': 'error'}}
-
-        # Tax agency check
-        if not company.l10n_es_sii_tax_agency:
-            self.l10n_es_edi_sii_error = self.env._(
-                "Please specify a tax agency on your company for SII."
-            )
-            return {self: {'blocking_level': 'error'}}
-
         # Invoice configuration validation
         errors = self._l10n_es_sii_check_move_configuration()
         if errors:
@@ -179,7 +157,6 @@ class AccountMove(models.Model):
             session.mount('https://', CertificateAdapter(ciphers=EUSKADI_CIPHERS))
 
             client = zeep.Client(connection_vals['url'], operation_timeout=60, timeout=60, session=session)
-
             if self.is_sale_document():
                 service_name = 'SuministroFactEmitidas'
             else:
@@ -310,10 +287,19 @@ class AccountMove(models.Model):
     # -------------------------------------------------------------------------
     def _l10n_es_sii_check_move_configuration(self):
         self.ensure_one()
+        company = self.company_id
         errors = []
+        _ = self.env._
 
-        if not self.company_id.vat:
-            errors.append(self.env._("VAT number is missing on company %s.", self.company_id.display_name))
+        if not company.vat:
+            errors.append(_("VAT number is missing on company %s.", self.company_id.display_name))
+
+        # Certificate check
+        if not company.l10n_es_sii_certificate_id:
+            errors.append(_("Please configure the certificate for SII."))
+        # Tax agency check
+        if not company.l10n_es_sii_tax_agency:
+            errors.append(_("Please specify a tax agency on your company for SII."))
 
         lines = self.invoice_line_ids.filtered(
             lambda l: l.display_type not in ('line_section', 'line_subsection', 'line_note')
@@ -330,17 +316,17 @@ class AccountMove(models.Model):
             no_sujeto_count = l10n_types.count('no_sujeto')
             no_sujeto_loc_count = l10n_types.count('no_sujeto_loc')
             if retention_count > 1:
-                errors.append(self.env._("Line %s should only have one retention tax.", line.display_name))
+                errors.append(_("Line %s should only have one retention tax.", line.display_name))
             if recargo_count > 1:
-                errors.append(self.env._("Line %s should only have one recargo tax.", line.display_name))
+                errors.append(_("Line %s should only have one recargo tax.", line.display_name))
             if sujeto_count > 1:
-                errors.append(self.env._("Line %s should only have one sujeto tax.", line.display_name))
+                errors.append(_("Line %s should only have one sujeto tax.", line.display_name))
             if no_sujeto_count > 1:
-                errors.append(self.env._("Line %s should only have one no sujeto tax.", line.display_name))
+                errors.append(_("Line %s should only have one no sujeto tax.", line.display_name))
             if no_sujeto_loc_count > 1:
-                errors.append(self.env._("Line %s should only have one no sujeto (localizations) tax.", line.display_name))
+                errors.append(_("Line %s should only have one no sujeto (localizations) tax.", line.display_name))
             if sujeto_count + no_sujeto_loc_count + no_sujeto_count > 1:
-                errors.append(self.env._("Line %s should only have one main tax.", line.display_name))
+                errors.append(_("Line %s should only have one main tax.", line.display_name))
 
         if (
             self.is_outbound()
@@ -349,7 +335,7 @@ class AccountMove(models.Model):
             and not any(t.tax_scope for t in total_taxes)
         ):
             errors.append(
-                self.env._("In case of a foreign customer, you need to configure the tax scope on taxes:\n%s",
+                _("In case of a foreign customer, you need to configure the tax scope on taxes:\n%s",
                            "\n".join(total_taxes.mapped('name')))
             )
         return errors
@@ -543,10 +529,10 @@ class AccountMove(models.Model):
                 return False
             return filter_invl_to_apply(invoice_line) if filter_invl_to_apply else True
 
-        tax_details = self._l10n_es_prepare_tax_details(
+        tax_details = self._prepare_invoice_aggregated_taxes(
+            filter_invl_to_apply=filter_invl_to_apply,
+            filter_tax_values_to_apply=filter_to_apply,
             grouping_key_generator=grouping_key_generator,
-            filter_invl_to_apply=full_filter_invl_to_apply,
-            filter_to_apply=filter_to_apply,
         )
         sign = -1 if self.is_refund() else 1
 
