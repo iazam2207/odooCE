@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_pos_printer_iot_form" model="ir.ui.view">
+        <field name="name">pos.iot.config.form.view</field>
+        <field name="model">pos.printer</field>
+        <field name="inherit_id" ref="point_of_sale.view_pos_printer_form"/>
+        <field name="arch" type="xml">
+            <field name="use_type" position="after">
+                <field name="printer_type" widget="radio" options="{'horizontal': True}" class="pb-1"/>
+            </field>
+            <xpath expr="//field[@name='use_lna']" position="attributes">
+                <attribute name="invisible">printer_type == 'imin'</attribute>
+            </xpath>
+        </field>
+    </record>
+</odoo>

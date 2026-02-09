@@ -6,21 +6,31 @@ const CONSOLE_COLOR = "#28ffeb";
 
 /* global IminPrinter */
 export class IminPrinterAdapter extends BasePrinter {
-    setup({ fallbackPrinter } = {}) {
+    setup({ printer }) {
         super.setup(...arguments);
-        this.fallbackPrinter = fallbackPrinter;
+
         this.iminPrinter = new IminPrinter();
         this.isConnected = false;
+        this.id = printer.id;
+        this.name = printer.name;
     }
 
     async connect() {
         this.isConnected = await this.iminPrinter.connect();
     }
 
-    async isAvailable() {
+    async isAvailable(timeoutMs = 3000) {
         return new Promise((resolve) => {
+            let ws;
+            const timer = setTimeout(() => {
+                if (ws) {
+                    ws.close();
+                }
+                resolve(false);
+            }, timeoutMs);
+
             try {
-                const ws = new window.WebSocket(
+                ws = new window.WebSocket(
                     this.iminPrinter.protocol +
                         this.iminPrinter.address +
                         ":" +
@@ -28,20 +38,16 @@ export class IminPrinterAdapter extends BasePrinter {
                         this.iminPrinter.prefix
                 );
                 ws.onopen = function () {
+                    clearTimeout(timer);
                     ws.close();
                     resolve(true);
                 };
                 ws.onerror = function () {
+                    clearTimeout(timer);
                     resolve(false);
                 };
-            } catch (error) {
-                logPosMessage(
-                    "IminPrinterAdapter",
-                    "isAvailable",
-                    "Error checking printer availability: " + error.message,
-                    CONSOLE_COLOR,
-                    [error]
-                );
+            } catch {
+                clearTimeout(timer);
                 resolve(false);
             }
         });
