@@ -35,6 +35,7 @@ export class KanbanMany2OneAvatarUserField extends Component {
 const fieldDescr = {
     ...buildM2OFieldDescription(KanbanMany2OneAvatarUserField),
     additionalClasses: ["o_field_many2one_avatar_kanban", "o_field_many2one_avatar"],
+    relatedFields: [{ name: "write_date", type: "datetime" }],
     extractProps(staticInfo, dynamicInfo) {
         return {
             ...extractM2OFieldProps(staticInfo, dynamicInfo),
