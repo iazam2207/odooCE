@@ -91,22 +91,16 @@ patch(PaymentScreen.prototype, {
 
         this.currentOrder.removePaymentline(line);
     },
-    sendPaymentRequest(line) {
+    async sendPaymentRequest(line) {
         if (this.vivaApp.use(line.payment_method_id) && this.integrated()) {
             return;
         }
-        return super.sendPaymentRequest(line);
+        return await super.sendPaymentRequest(line);
     },
-    sendPaymentCancel(line) {
+    async sendPaymentCancel(line) {
         if (this.vivaApp.use(line.payment_method_id) && this.integrated()) {
             return;
         }
-        return super.sendPaymentCancel(line);
-    },
-    sendPaymentReverse(line) {
-        if (this.vivaApp.use(line.payment_method_id) && this.integrated()) {
-            return;
-        }
-        return super.sendPaymentReverse(line);
+        return await super.sendPaymentCancel(line);
     },
 });

@@ -372,10 +372,6 @@ export class PaymentScreen extends Component {
         await line.cancelPayment(this.currentOrder);
     }
 
-    async sendPaymentReverse(line) {
-        await line.reversePayment();
-    }
-
     async sendForceDone(line) {
         line.forceDone();
         await this.pos.autoValidateOrder();

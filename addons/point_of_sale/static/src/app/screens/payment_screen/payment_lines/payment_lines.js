@@ -18,7 +18,6 @@ export class PaymentScreenPaymentLines extends Component {
         sendForceCancel: Function,
         sendPaymentCancel: Function,
         sendPaymentRequest: Function,
-        sendPaymentReverse: Function,
         updateSelectedPaymentline: Function,
         isRefundOrder: Boolean,
     };

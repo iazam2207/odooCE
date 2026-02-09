@@ -308,12 +308,11 @@ export class PaymentStripe extends PaymentInterface {
         }
     }
 
-    async sendPaymentRequest(uuid) {
+    async sendPaymentRequest(line) {
         /**
          * Override
          */
         await super.sendPaymentRequest(...arguments);
-        const line = this.pos.getOrder().getSelectedPaymentline();
         const isRefund = line.amount < 0;
 
         if (isRefund && !line.uiState.stripePaymentIdToRefund) {
@@ -343,12 +342,11 @@ export class PaymentStripe extends PaymentInterface {
         }
     }
 
-    async sendPaymentCancel(order, uuid) {
+    async sendPaymentCancel(line) {
         /**
          * Override
          */
-        super.sendPaymentCancel(...arguments);
-        const line = this.pos.getOrder().getSelectedPaymentline();
+        await super.sendPaymentCancel(...arguments);
         const stripeCancel = await this.stripeCancel();
         if (stripeCancel) {
             line.setPaymentStatus("retry");

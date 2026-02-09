@@ -68,9 +68,8 @@ export class PaymentMercadoPago extends PaymentInterface {
         });
     }
 
-    async sendPaymentRequest(cid) {
+    async sendPaymentRequest(line) {
         await super.sendPaymentRequest(...arguments);
-        const line = this.pos.getOrder().getSelectedPaymentline();
         try {
             // During payment creation, user can't cancel the payment intent
             line.setPaymentStatus("waitingCapture");
@@ -94,8 +93,8 @@ export class PaymentMercadoPago extends PaymentInterface {
         }
     }
 
-    async sendPaymentCancel(order, cid) {
-        await super.sendPaymentCancel(order, cid);
+    async sendPaymentCancel(line) {
+        await super.sendPaymentCancel(...arguments);
         if (!("id" in this.payment_intent)) {
             return true;
         }

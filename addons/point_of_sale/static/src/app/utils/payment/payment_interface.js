@@ -51,12 +51,12 @@ export class PaymentInterface {
      * should also set card_type and transaction_id on the line for
      * successful transactions.
      *
-     * @param {string} uuid - The uuid of the paymentline
+     * @param {Object} line - The payment line object
      * @returns {Promise} resolved with a boolean that is false when
      * the payment should be retried. Rejected when the status of the
      * paymentline will be manually updated.
      */
-    sendPaymentRequest(uuid) {}
+    async sendPaymentRequest(line) {}
 
     /**
      * Called when a user removes a payment line that's still waiting
@@ -66,11 +66,10 @@ export class PaymentInterface {
      * them. The payment line being cancelled will be deleted
      * automatically after the returned promise resolves.
      *
-     * @param {} order - The order of the paymentline
-     * @param {string} uuid - The id of the paymentline
+     * @param {Object} line - The payment line object
      * @returns {Promise}
      */
-    sendPaymentCancel(order, uuid) {}
+    async sendPaymentCancel(line) {}
 
     /**
      * Called when the payment screen in the POS is closed (by

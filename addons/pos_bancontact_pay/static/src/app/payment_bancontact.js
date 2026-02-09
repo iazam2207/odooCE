@@ -9,16 +9,10 @@ export class PaymentBancontact extends PaymentInterface {
         this.supports_refunds = false;
     }
 
-    async sendPaymentRequest(uuid) {
-        const order = this.pos.getOrder();
-        const line = order.getPaymentlineByUuid(uuid);
-        await this.pos.syncAllOrders({ orders: [order] });
+    async sendPaymentRequest(line) {
+        await super.sendPaymentRequest(...arguments);
 
-        const description = _t(
-            "Payment at %s\nPOS %s",
-            this.pos.company.name,
-            this.pos.config.name
-        );
+        await this.pos.syncAllOrders({ orders: [line.pos_order_id] });
         await this.pos.data.callRelated(
             "pos.payment.method",
             "create_bancontact_payment",
@@ -30,7 +24,11 @@ export class PaymentBancontact extends PaymentInterface {
                 posId: this.pos.config.id,
                 shopName: this.pos.config.name,
                 paymentMethodId: line.payment_method_id.id,
-                description: description,
+                description: _t(
+                    "Payment at %s\nPOS %s",
+                    this.pos.company.name,
+                    this.pos.config.name
+                ),
                 usage: line.payment_method_id.bancontact_usage,
             }
         );
@@ -41,10 +39,10 @@ export class PaymentBancontact extends PaymentInterface {
         return true;
     }
 
-    async sendPaymentCancel(order, uuid) {
-        const line = order.getPaymentlineByUuid(uuid);
-        const blockingErrorCodes = [422];
+    async sendPaymentCancel(line) {
+        await super.sendPaymentCancel(...arguments);
 
+        const blockingErrorCodes = [422];
         const askForceCancel = async (errorCode) => {
             let message = _t(
                 "The cancellation could not be completed. Do you want to force the cancellation?"
@@ -69,7 +67,7 @@ export class PaymentBancontact extends PaymentInterface {
         };
 
         try {
-            await this.pos.syncAllOrders({ orders: [order] });
+            await this.pos.syncAllOrders({ orders: [line.pos_order_id] });
             await this.pos.data.callRelated(
                 "pos.payment.method",
                 "cancel_bancontact_payment",

@@ -20,12 +20,12 @@ export class PaymentAdyen extends PaymentInterface {
         });
     }
 
-    sendPaymentRequest(uuid) {
-        super.sendPaymentRequest(uuid);
-        return this._adyenPay(uuid);
+    async sendPaymentRequest(line) {
+        await super.sendPaymentRequest(...arguments);
+        return this._adyenPay(line.uuid);
     }
-    sendPaymentCancel(order, uuid) {
-        super.sendPaymentCancel(order, uuid);
+    async sendPaymentCancel(line) {
+        await super.sendPaymentCancel(...arguments);
         return this._adyenCancel();
     }
 

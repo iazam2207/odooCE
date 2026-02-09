@@ -16,17 +16,17 @@ export class PaymentRazorpay extends PaymentInterface {
         this.payment_stopped = false;
     }
 
-    sendPaymentRequest(cid) {
-        super.sendPaymentRequest(cid);
-        return this._processRazorpay(cid);
+    async sendPaymentRequest(line) {
+        await super.sendPaymentRequest(...arguments);
+        return this._processRazorpay(line.uuid);
     }
 
     pendingRazorpayline() {
         return this.pos.getPendingPaymentLine("razorpay");
     }
 
-    sendPaymentCancel(order, cid) {
-        super.sendPaymentCancel(order, cid);
+    async sendPaymentCancel(line) {
+        await super.sendPaymentCancel(...arguments);
         return this._razorpayCancel();
     }
 

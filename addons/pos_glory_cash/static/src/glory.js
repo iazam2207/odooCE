@@ -351,7 +351,7 @@ export class GloryService extends PaymentInterface {
         this.state.inventory = sortBy(denominations, "value");
     }
 
-    async sendPaymentRequest() {
+    async sendPaymentRequest(line) {
         if (!this.paymentLine) {
             return false;
         }
@@ -461,7 +461,7 @@ export class GloryService extends PaymentInterface {
         }
     }
 
-    async sendPaymentCancel() {
+    async sendPaymentCancel(line) {
         if (this.socketIo.closed) {
             this.showError(_t("The cash machine is disconnected."));
             return false;

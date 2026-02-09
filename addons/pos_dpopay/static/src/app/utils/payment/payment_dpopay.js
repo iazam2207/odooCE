@@ -21,16 +21,14 @@ export class PaymentDPOPay extends PaymentInterface {
         this.pollingInProgress = false;
     }
 
-    sendPaymentRequest(cid) {
-        super.sendPaymentRequest(cid);
+    async sendPaymentRequest(line) {
+        await super.sendPaymentRequest(...arguments);
         return this._processPaymentRequest();
     }
 
-    sendPaymentCancel(order, cid) {
-        super.sendPaymentCancel(order, cid);
-        return this._cancelPaymentRequest({
-            sourceId: order.getSelectedPaymentline().transaction_id,
-        });
+    async sendPaymentCancel(line) {
+        await super.sendPaymentCancel(...arguments);
+        return this._cancelPaymentRequest({ sourceId: line.transaction_id });
     }
 
     async _processPaymentRequest() {

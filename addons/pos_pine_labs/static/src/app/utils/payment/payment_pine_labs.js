@@ -18,8 +18,8 @@ export class PaymentPineLabs extends PaymentInterface {
         this.payment_stopped = false;
     }
 
-    sendPaymentRequest(cid) {
-        super.sendPaymentRequest(cid);
+    async sendPaymentRequest(line) {
+        await super.sendPaymentRequest(...arguments);
         return this._processPineLabs();
     }
 
@@ -27,8 +27,8 @@ export class PaymentPineLabs extends PaymentInterface {
         return this.pos.getPendingPaymentLine("pine_labs");
     }
 
-    sendPaymentCancel(order, cid) {
-        super.sendPaymentCancel(order, cid);
+    async sendPaymentCancel(line) {
+        await super.sendPaymentCancel(...arguments);
         return this._pineLabsCancel();
     }
 
