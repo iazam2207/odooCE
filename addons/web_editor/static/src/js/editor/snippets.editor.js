@@ -3803,7 +3803,14 @@ class SnippetsMenu extends Component {
                         dropped = true;
                     }
                 }
-                if (!dropped && y > 3 && x + helper.getBoundingClientRect().height < this.el.getBoundingClientRect().left) {
+                const elRect = this.el.getBoundingClientRect();
+                if (
+                    !dropped &&
+                    y > 3 &&
+                    (elRect.x === 0
+                        ? x > elRect.width
+                        : x + helper.getBoundingClientRect().width < elRect.x)
+                ) {
                     const point = { x, y };
                     let droppedOnNotNearest = touching(doc.body.querySelectorAll('.oe_structure_not_nearest'), point);
                     // If dropped outside of a dropzone with class oe_structure_not_nearest,
