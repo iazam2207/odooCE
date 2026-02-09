@@ -25,8 +25,26 @@ class ResPartner(models.Model):
     # this company dependent field shouldn't have any fallback in ir.default
     specific_property_product_pricelist = fields.Many2one(
         comodel_name='product.pricelist',
+        string="Pricelist tracking",
         company_dependent=True,
+        tracking=True
     )
+
+    is_pricelist_computed = fields.Boolean(
+        string="Is Pricelist Computed",
+        store=True,
+        default=True
+    )
+
+    def write(self, values):
+        if (
+            'specific_property_product_pricelist' in values
+            and self.specific_property_product_pricelist
+            and self.specific_property_product_pricelist
+            != values.get('specific_property_product_pricelist')
+        ):
+            self.is_pricelist_computed = False
+        return super().write(values)
 
     @api.depends('country_id', 'specific_property_product_pricelist')
     @api.depends_context('company', 'country_code')
