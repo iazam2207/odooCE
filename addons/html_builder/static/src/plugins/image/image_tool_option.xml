@@ -18,17 +18,77 @@
                 placeholder.translate="Title tag" />
         </BuilderRow>
     </t>
+<<<<<<< 06e43433237b5a437bf0d4c4bb261688e2ee3ff8
+||||||| f2e121db77af0e67a46084408be111c5d27322b1
+    <BuilderRow label.translate="Description"
+        tooltip.translate="'Alt tag' specifies an alternate text for an image, if the image cannot be displayed (slow connection, missing image, screen reader ...).">
+        <BuilderTextInput
+            action="'alt'"
+            placeholder.translate="Alt tag"
+            />
+    </BuilderRow>
+    <BuilderRow label.translate="Tooltip"
+        tooltip.translate="'Title tag' is shown as a tooltip when you hover the picture.">
+        <BuilderTextInput
+            attributeAction="'title'"
+            placeholder.translate="Title tag" />
+    </BuilderRow>
+=======
+    <BuilderRow label.translate="Description" t-if="!state.isImageBinaryField"
+        tooltip.translate="'Alt tag' specifies an alternate text for an image, if the image cannot be displayed (slow connection, missing image, screen reader ...).">
+        <BuilderTextInput
+            action="'alt'"
+            placeholder.translate="Alt tag"
+            />
+    </BuilderRow>
+    <BuilderRow label.translate="Tooltip" t-if="!state.isImageBinaryField"
+        tooltip.translate="'Title tag' is shown as a tooltip when you hover the picture.">
+        <BuilderTextInput
+            attributeAction="'title'"
+            placeholder.translate="Title tag" />
+    </BuilderRow>
+>>>>>>> 563789a89c796b5c328a67c8990e7be4cdf31b3f
     <BuilderRow label.translate="Transform" preview="false">
+<<<<<<< 06e43433237b5a437bf0d4c4bb261688e2ee3ff8
         <div class="btn-group o-hb-button-group">
             <BuilderButton title.translate="Crop image" action="'cropImage'" icon="'fa-crop'" id="'cropImage'" />
             <BuilderButton title.translate="Reset crop" action="'resetCrop'" t-if="this.isActiveItem('cropImage')" icon="'oi-close'" className="'btn-danger-color-hover rounded-start-0 m-0 py-0 flex-grow-0'" />
         </div>
         <ImageTransformOption t-if="!state.isImageAnimated and !state.isSocialMediaImg" />
+||||||| f2e121db77af0e67a46084408be111c5d27322b1
+        <BuilderButton title.translate="Crop image" action="'cropImage'" icon="'fa-crop'" id="'cropImage'" />
+        <BuilderButton title.translate="Reset crop" action="'resetCrop'" t-if="this.isActiveItem('cropImage')">Reset</BuilderButton>
+        <ImageTransformOption t-if="!state.isImageAnimated" />
+=======
+        <BuilderButton title.translate="Crop image" action="'cropImage'" icon="'fa-crop'" id="'cropImage'" />
+        <BuilderButton title.translate="Reset crop" action="'resetCrop'" t-if="this.isActiveItem('cropImage')">Reset</BuilderButton>
+        <ImageTransformOption t-if="!state.isImageAnimated and !state.isImageBinaryField" />
+>>>>>>> 563789a89c796b5c328a67c8990e7be4cdf31b3f
     </BuilderRow>
     <ImageFilterOption />
+<<<<<<< 06e43433237b5a437bf0d4c4bb261688e2ee3ff8
     <t t-if="!state.isGridMode and !state.isSocialMediaImg">
         <MediaSizeOption/>
     </t>
+||||||| f2e121db77af0e67a46084408be111c5d27322b1
+    <BuilderRow label.translate="Size">
+        <BuilderButtonGroup styleAction="'width'">
+            <BuilderButton styleActionValue="''" title.translate="Resize Default">Default</BuilderButton>
+            <BuilderButton styleActionValue="'25%'" title.translate="Resize Quarter">25%</BuilderButton>
+            <BuilderButton styleActionValue="'50%'" title.translate="Resize Half">50%</BuilderButton>
+            <BuilderButton styleActionValue="'100%'" title.translate="Resize Full">100%</BuilderButton>
+        </BuilderButtonGroup>
+    </BuilderRow>
+=======
+    <BuilderRow label.translate="Size" t-if="!state.isImageBinaryField">
+        <BuilderButtonGroup styleAction="'width'">
+            <BuilderButton styleActionValue="''" title.translate="Resize Default">Default</BuilderButton>
+            <BuilderButton styleActionValue="'25%'" title.translate="Resize Quarter">25%</BuilderButton>
+            <BuilderButton styleActionValue="'50%'" title.translate="Resize Half">50%</BuilderButton>
+            <BuilderButton styleActionValue="'100%'" title.translate="Resize Full">100%</BuilderButton>
+        </BuilderButtonGroup>
+    </BuilderRow>
+>>>>>>> 563789a89c796b5c328a67c8990e7be4cdf31b3f
     <ImageFormatOption />
 </t>
 
