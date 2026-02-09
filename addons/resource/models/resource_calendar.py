@@ -975,9 +975,14 @@ class ResourceCalendar(models.Model):
         if day_period:
             attendances = [att for att in init_attendances if att.day_period == day_period]
             for attendance in filter(lambda att: att.day_period == 'full_day', init_attendances):
+                # instead of always considering working hours as 8-5 and setting 12 as the middle.
+                # we will calculate the middle of the attendance hours for each day.
+                # eg1: 8AM(08:00)-5PM(17:00) working hours, the morning will be 8-12 and the afternoon 12-5
+                # eg2: 10AM(10:00)-6PM(18:00) working hours, the morning will be 10-2 and afternoon 2-6
+                half_time = (attendance.hour_from + attendance.hour_to) / 2
                 attendances.append(attendance._replace(
-                    hour_from=attendance.hour_from if day_period == 'morning' else 12,
-                    hour_to=attendance.hour_to if day_period == 'afternoon' else 12,
+                    hour_from=attendance.hour_from if day_period == 'morning' else half_time,
+                    hour_to=attendance.hour_to if day_period == 'afternoon' else half_time,
                 ))
 
         else:
