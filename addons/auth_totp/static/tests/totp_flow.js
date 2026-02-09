@@ -84,7 +84,7 @@ registry.category("web_tour.tours").add('totp_tour_setup', {
     trigger: '.modal:contains("Two-Factor Authentication Activation")',
 }, {
     content: "Get secret from collapsed div",
-    trigger: `.modal a:contains("Cannot scan it?")`,
+    trigger: `.o_field_copy button:contains("Copy")`,
     async run(helpers) {
         const secret = this.anchor
             .closest("div")
