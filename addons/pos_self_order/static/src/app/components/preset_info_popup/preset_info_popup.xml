@@ -18,7 +18,7 @@
                             t-as="s" t-key="s_index"
                             t-if="!s.isFull"
                             t-att-value="s.datetime.toFormat('yyyy-MM-dd HH:mm:ss')"
-                            t-esc="s.datetime.toFormat('HH:mm')" />
+                            t-esc="selfOrder.getTime(s.datetime)" />
                     </t>
                 </select>
                 <select t-if="preset.needsPartner and existingPartners.length"
